@@ -1,4 +1,4 @@
-# AutoMiner Generators
+# Generator Miner 1.0
 
 Samodzielny kliencki mod Fabric (Minecraft 1.21.11, Java 21). Bot chodzi wokół zaznaczonych generatorów,
 czeka aż je zniszczysz, wraca do zregenerowanych, a przy zużytym narzędziu naprawia je w menu kowadła serwera.
