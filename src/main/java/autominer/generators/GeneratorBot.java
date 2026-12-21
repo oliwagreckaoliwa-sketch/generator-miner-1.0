@@ -1,0 +1,435 @@
+package autominer.generators;
+
+import autominer.nav.GoalReach;
+import autominer.nav.Navigator;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.LoreComponent;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.screen.ScreenHandler;
+import net.minecraft.screen.slot.Slot;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.text.Text;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Maszyna stanów: chodzi do gotowych (zregenerowanych) generatorów, czeka aż gracz je zniszczy,
+ * a gdy narzędzie jest zużyte - idzie do kowadła i klika slot naprawy w menu serwera.
+ * Samo niszczenie generatorów robi gracz.
+ */
+public final class GeneratorBot {
+    public enum State { OFF, IDLE, WALK_GEN, AT_GEN, WALK_ANVIL, OPEN_MENU, CLICK_REPAIR, CLOSE_MENU, VERIFY }
+
+    private static State state = State.OFF;
+    private static final Navigator nav = new Navigator();
+    private static long tickCount;
+    private static final Map<Long, Long> cooldown = new HashMap<>();
+
+    private static GenData.Entry targetEntry;
+    private static int timer;
+    private static int ticksAtGen;
+    private static int openAttempts;
+    private static int repairFailures;
+    private static boolean repairSuspended;
+    private static int hudTick;
+
+    private GeneratorBot() {}
+
+    public static boolean isRunning() {
+        return state != State.OFF;
+    }
+
+    public static State state() {
+        return state;
+    }
+
+    // ------------------------------------------------------------------ start / stop
+
+    public static void start(MinecraftClient mc) {
+        if (mc.player == null || mc.world == null) return;
+        String dim = dim(mc);
+        if (GenData.forDim(dim).isEmpty()) {
+            GeneratorModule.say("Brak zaznaczonych generatorów w tym wymiarze. Użyj /gen add lub /gen scan.");
+            return;
+        }
+        cooldown.clear();
+        repairSuspended = false;
+        repairFailures = 0;
+        targetEntry = null;
+        state = State.IDLE;
+        GeneratorModule.say("Start. Generatory: " + GenData.forDim(dim).size()
+                + ", kowadło: " + (GenData.hasAnvil(dim) ? "ustawione" : "NIE ustawione (/gen anvil)"));
+    }
+
+    public static void stop(MinecraftClient mc, String msg) {
+        if (state == State.OFF) return;
+        nav.stop(mc);
+        state = State.OFF;
+        if (msg != null) GeneratorModule.say(msg);
+    }
+
+    public static void toggle(MinecraftClient mc) {
+        if (isRunning()) stop(mc, "Stop.");
+        else start(mc);
+    }
+
+    // ------------------------------------------------------------------ tick
+
+    public static void tick(MinecraftClient mc) {
+        if (state == State.OFF) return;
+        ClientPlayerEntity p = mc.player;
+        ClientWorld w = mc.world;
+        if (p == null || w == null) {
+            state = State.OFF;
+            return;
+        }
+
+        boolean menuState = state == State.OPEN_MENU || state == State.CLICK_REPAIR
+                || state == State.CLOSE_MENU || state == State.VERIFY;
+        if (mc.currentScreen != null && !menuState) {
+            nav.release(mc);
+            return;
+        }
+
+        tickCount++;
+        nav.sprint = GenData.get().sprint;
+        hud(mc);
+
+        switch (state) {
+            case IDLE -> idle(mc);
+            case WALK_GEN -> walkGen(mc);
+            case AT_GEN -> atGen(mc);
+            case WALK_ANVIL -> walkAnvil(mc);
+            case OPEN_MENU -> openMenu(mc);
+            case CLICK_REPAIR -> clickRepair(mc);
+            case CLOSE_MENU -> closeMenu(mc);
+            case VERIFY -> verify(mc);
+            default -> { }
+        }
+    }
+
+    // ------------------------------------------------------------------ stany generatorów
+
+    private static void idle(MinecraftClient mc) {
+        if (needsRepair(mc)) {
+            startAnvil(mc);
+            return;
+        }
+        GenData.Entry next = pickGenerator(mc);
+        if (next == null) {
+            nav.release(mc); // czekamy na regenerację
+            return;
+        }
+        targetEntry = next;
+        if (inReach(mc, next.pos())) {
+            enterAtGen();
+            return;
+        }
+        setReachGoal(next.pos());
+        state = State.WALK_GEN;
+    }
+
+    private static void setReachGoal(BlockPos pos) {
+        BlockPos key = pos.toImmutable();
+        double reach = GenData.get().reach;
+        nav.setGoal(key, () -> new GoalReach(key, reach));
+    }
+
+    private static void walkGen(MinecraftClient mc) {
+        if (targetEntry == null || !isReady(mc, targetEntry)) {
+            nav.stop(mc);
+            state = State.IDLE;
+            return;
+        }
+        BlockPos t = targetEntry.pos();
+        if (inReach(mc, t)) {
+            nav.stop(mc);
+            enterAtGen();
+            return;
+        }
+        setReachGoal(t);
+        switch (nav.tick(mc, tickCount)) {
+            case ARRIVED -> {
+                nav.stop(mc);
+                enterAtGen();
+            }
+            case FAILED -> {
+                nav.stop(mc);
+                coolDown(t, 15_000);
+                GeneratorModule.say("Brak ścieżki do generatora " + fmt(t) + " - pomijam na 15 s.");
+                state = State.IDLE;
+            }
+            default -> { }
+        }
+    }
+
+    private static void enterAtGen() {
+        state = State.AT_GEN;
+        ticksAtGen = 0;
+    }
+
+    private static void atGen(MinecraftClient mc) {
+        if (targetEntry == null || !isReady(mc, targetEntry)) {
+            state = State.IDLE; // gracz zniszczył generator (albo zniknął)
+            return;
+        }
+        BlockPos t = targetEntry.pos();
+        if (!inReach(mc, t)) {
+            setReachGoal(t);
+            state = State.WALK_GEN;
+            return;
+        }
+        if (GenData.get().faceGenerator) lookAt(mc.player, Vec3d.ofCenter(t));
+        if (++ticksAtGen > GenData.get().waitTimeoutSec * 20) {
+            coolDown(t, 30_000);
+            GeneratorModule.say("Generator " + fmt(t) + " nie został zniszczony w czasie - pomijam na 30 s.");
+            state = State.IDLE;
+        }
+    }
+
+    // ------------------------------------------------------------------ naprawa
+
+    private static void startAnvil(MinecraftClient mc) {
+        BlockPos a = GenData.anvilPos();
+        if (inReach(mc, a)) {
+            beginMenu();
+            return;
+        }
+        setReachGoal(a);
+        state = State.WALK_ANVIL;
+    }
+
+    private static void beginMenu() {
+        state = State.OPEN_MENU;
+        openAttempts = 0;
+        timer = 0;
+    }
+
+    private static void walkAnvil(MinecraftClient mc) {
+        BlockPos a = GenData.anvilPos();
+        if (inReach(mc, a)) {
+            nav.stop(mc);
+            beginMenu();
+            return;
+        }
+        setReachGoal(a);
+        switch (nav.tick(mc, tickCount)) {
+            case ARRIVED -> {
+                nav.stop(mc);
+                beginMenu();
+            }
+            case FAILED -> {
+                nav.stop(mc);
+                repairSuspended = true;
+                GeneratorModule.say("Nie mogę dojść do kowadła - naprawa wyłączona do ponownego startu.");
+                state = State.IDLE;
+            }
+            default -> { }
+        }
+    }
+
+    private static void openMenu(MinecraftClient mc) {
+        ClientPlayerEntity p = mc.player;
+        if (mc.currentScreen instanceof HandledScreen<?> && p.currentScreenHandler != p.playerScreenHandler) {
+            state = State.CLICK_REPAIR;
+            timer = GenData.get().menuDelayTicks;
+            return;
+        }
+        if (timer-- > 0) return;
+        if (++openAttempts > 4) {
+            fail(mc, "Nie udało się otworzyć menu przy kowadle.");
+            return;
+        }
+        BlockPos a = GenData.anvilPos();
+        Vec3d c = Vec3d.ofCenter(a);
+        lookAt(p, c);
+        BlockHitResult hit = new BlockHitResult(c, Direction.UP, a, false);
+        mc.interactionManager.interactBlock(p, Hand.MAIN_HAND, hit);
+        p.swingHand(Hand.MAIN_HAND);
+        timer = 30;
+    }
+
+    private static void clickRepair(MinecraftClient mc) {
+        ClientPlayerEntity p = mc.player;
+        if (!(mc.currentScreen instanceof HandledScreen<?>)) {
+            state = State.VERIFY; // menu zamknęło się samo
+            timer = 15;
+            return;
+        }
+        if (timer-- > 0) return;
+        ScreenHandler h = p.currentScreenHandler;
+        int slot = findRepairSlot(h);
+        if (slot < 0) {
+            dumpMenu(h);
+            fail(mc, "Nie znaleziono slotu naprawy. Ustaw /gen set keyword <tekst> albo /gen set slot <numer> (numery są wyżej na czacie).");
+            return;
+        }
+        mc.interactionManager.clickSlot(h.syncId, slot, 0, SlotActionType.PICKUP, p);
+        timer = 10;
+        state = State.CLOSE_MENU;
+    }
+
+    private static void closeMenu(MinecraftClient mc) {
+        if (timer-- > 0) return;
+        if (mc.currentScreen != null) mc.player.closeHandledScreen();
+        state = State.VERIFY;
+        timer = 15;
+    }
+
+    private static void verify(MinecraftClient mc) {
+        if (timer-- > 0) return;
+        if (needsRepair(mc)) {
+            if (++repairFailures >= 2) {
+                repairSuspended = true;
+                GeneratorModule.say("Naprawa nie pomogła 2 razy - wyłączam naprawę do ponownego startu.");
+            }
+        } else {
+            repairFailures = 0;
+        }
+        state = State.IDLE;
+    }
+
+    private static void fail(MinecraftClient mc, String msg) {
+        GeneratorModule.say(msg);
+        repairSuspended = true;
+        if (mc.currentScreen != null && mc.player != null) mc.player.closeHandledScreen();
+        state = State.IDLE;
+    }
+
+    private static boolean needsRepair(MinecraftClient mc) {
+        GenData.Store cfg = GenData.get();
+        if (!cfg.repairEnabled || repairSuspended || !GenData.hasAnvil(dim(mc))) return false;
+        ItemStack s = mc.player.getMainHandStack();
+        if (!s.isDamageable()) return false;
+        int max = s.getMaxDamage();
+        int left = max - s.getDamage();
+        return left <= cfg.minDurability || left <= max * cfg.repairThreshold;
+    }
+
+    private static int findRepairSlot(ScreenHandler h) {
+        GenData.Store cfg = GenData.get();
+        String[] keys = cfg.repairKeyword == null ? new String[0] : cfg.repairKeyword.toLowerCase().split(",");
+        for (int i = 0; i < h.slots.size(); i++) {
+            Slot s = h.slots.get(i);
+            if (s.inventory instanceof PlayerInventory) continue;
+            ItemStack st = s.getStack();
+            if (st.isEmpty()) continue;
+            StringBuilder text = new StringBuilder(st.getName().getString().toLowerCase());
+            LoreComponent lore = st.get(DataComponentTypes.LORE);
+            if (lore != null) {
+                for (Text line : lore.lines()) text.append(' ').append(line.getString().toLowerCase());
+            }
+            for (String k : keys) {
+                String kk = k.trim();
+                if (!kk.isEmpty() && text.indexOf(kk) >= 0) return i;
+            }
+        }
+        if (cfg.repairSlot >= 0 && cfg.repairSlot < h.slots.size()) return cfg.repairSlot;
+        return -1;
+    }
+
+    private static void dumpMenu(ScreenHandler h) {
+        StringBuilder sb = new StringBuilder("Sloty menu: ");
+        int shown = 0;
+        for (int i = 0; i < h.slots.size() && shown < 20; i++) {
+            Slot s = h.slots.get(i);
+            if (s.inventory instanceof PlayerInventory) continue;
+            ItemStack st = s.getStack();
+            if (st.isEmpty()) continue;
+            sb.append(i).append('=').append(st.getName().getString()).append("; ");
+            shown++;
+        }
+        GeneratorModule.say(sb.toString());
+    }
+
+    // ------------------------------------------------------------------ pomocnicze
+
+    private static GenData.Entry pickGenerator(MinecraftClient mc) {
+        long now = System.currentTimeMillis();
+        Vec3d me = new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        double best = Double.MAX_VALUE;
+        GenData.Entry bestE = null;
+        for (GenData.Entry e : GenData.forDim(dim(mc))) {
+            if (!isReady(mc, e)) continue;
+            Long cd = cooldown.get(e.pos().asLong());
+            if (cd != null && cd > now) continue;
+            double d = Vec3d.ofCenter(e.pos()).squaredDistanceTo(me);
+            if (d < best) {
+                best = d;
+                bestE = e;
+            }
+        }
+        return bestE;
+    }
+
+    static boolean isReady(MinecraftClient mc, GenData.Entry e) {
+        Block b = e.blockType();
+        return b != Blocks.AIR && mc.world.getBlockState(e.pos()).isOf(b);
+    }
+
+    private static void coolDown(BlockPos p, long ms) {
+        cooldown.put(p.asLong(), System.currentTimeMillis() + ms);
+    }
+
+    private static boolean inReach(MinecraftClient mc, BlockPos target) {
+        double reach = GenData.get().reach;
+        Vec3d eye = mc.player.getEyePos();
+        return eye.squaredDistanceTo(Vec3d.ofCenter(target)) <= reach * reach
+                && canSee(mc.world, mc.player, eye, target);
+    }
+
+    private static boolean canSee(ClientWorld w, Entity e, Vec3d eye, BlockPos target) {
+        BlockHitResult r = w.raycast(new RaycastContext(eye, Vec3d.ofCenter(target),
+                RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, e));
+        return r.getType() == HitResult.Type.MISS || r.getBlockPos().equals(target);
+    }
+
+    private static void lookAt(ClientPlayerEntity p, Vec3d t) {
+        Vec3d e = p.getEyePos();
+        double dx = t.x - e.x, dy = t.y - e.y, dz = t.z - e.z;
+        double h = Math.sqrt(dx * dx + dz * dz);
+        p.setYaw((float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0));
+        p.setPitch((float) -Math.toDegrees(Math.atan2(dy, h)));
+    }
+
+    static String dim(MinecraftClient mc) {
+        return mc.world.getRegistryKey().getValue().toString();
+    }
+
+    static String fmt(BlockPos p) {
+        return p.getX() + " " + p.getY() + " " + p.getZ();
+    }
+
+    private static void hud(MinecraftClient mc) {
+        if (++hudTick % 10 != 0) return;
+        List<GenData.Entry> all = GenData.forDim(dim(mc));
+        int ready = 0;
+        for (GenData.Entry e : all) if (isReady(mc, e)) ready++;
+        String label = switch (state) {
+            case IDLE -> ready == 0 ? "czekam na regenerację" : "szukam celu";
+            case WALK_GEN -> "idę do generatora";
+            case AT_GEN -> "niszcz generator";
+            case WALK_ANVIL -> "idę do kowadła";
+            case OPEN_MENU, CLICK_REPAIR, CLOSE_MENU, VERIFY -> "naprawa";
+            default -> "";
+        };
+        mc.player.sendMessage(Text.literal("Gen " + ready + "/" + all.size() + " | " + label), true);
+    }
+}
