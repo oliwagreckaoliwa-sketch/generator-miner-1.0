@@ -1,9 +1,26 @@
-# PROJECT_STATE - AutoMiner Generators
+# PROJECT_STATE - Generator Miner
 
-Ostatnia aktualizacja: 2026-12-21
+Ostatnia aktualizacja: 2026-12-22
 
-- Samodzielny mod wydzielony z AutoMiner Ultimate (gałąź `generators-module` tamtego repo to źródło).
-- Pakiety: `autominer.nav` (pathfinding), `autominer.generators` (bot, komendy, dane).
-- Minecraft 1.21.11, Yarn 1.21.11+build.6, Loom 1.14.10, Fabric API 0.141.6+1.21.11.
-- Jądro pathfindingu testowane bez Minecrafta (`tools/navtest`); build wymaga weryfikacji na GitHub Actions po pierwszym pushu.
-- Yarn 1.21.11: brak `Entity.getPos()` i `BlockPos.ofFloor`.
+## Cel
+Samodzielny kliencki mod Fabric (Minecraft 1.21.11): bot chodzi do zregenerowanych generatorów, czeka aż gracz je zniszczy,
+naprawia narzędzie przy kowadle (klik w slot menu serwera). Osobny mod od AutoMiner Ultimate; ten sam design UI.
+
+## Stan techniczny
+- Minecraft 1.21.11, Java 21, Yarn 1.21.11+build.6, Loom 1.14.10, Fabric API 0.141.6+1.21.11. Mod id `generator_miner`.
+- Własna przestrzeń nazw `genminer.*` (brak kolizji klas z AutoMiner Ultimate - oba mody mogą działać razem).
+- Build: GitHub Actions, artefakt `generator-miner-1.21.11`; błędy kompilatora trafiają do adnotacji joba. Ostatni build OK (e731105).
+
+## Moduły
+- `genminer.nav` - pathfinding A* (czysta Java w NavWorld/AStar/GoalNear, testowana w `tools/navtest`) + warstwa MC (McSource, PathFollower, Navigator, GoalReach).
+- `genminer.generators` - GeneratorBot (maszyna stanów), GenData (dane + ustawienia, JSON), GenActions (wspólne akcje), GenCommands (/gen), GeneratorModule (rejestracje).
+- `genminer.gui` - menu (G): Dashboard, Generators, Auto Repair, Settings; Ui/Draw skopiowane 1:1 z AutoMiner Ultimate.
+- `genminer.hud` - HUD; `genminer.render.Highlights` - obrysy generatorów/kowadła/celu; `genminer.keybinds` - skróty; `genminer.notifications` - toasty.
+- Konfiguracja: `config/generator-miner.json`.
+
+## Weryfikacja
+- Jądro pathfindingu: 12 scenariuszy bez Minecrafta - OK.
+- Kompilacja: OK. W grze/na serwerze: NIESPRAWDZONE (menu, HUD, obrysy, chodzenie, klikanie menu naprawy).
+
+## Zasady
+- Bez omijania antycheata/zabezpieczeń serwera; ruch zwykłymi klawiszami, kliknięcia zwykłym klikiem w slot. Bez haseł/tokenów w repo.

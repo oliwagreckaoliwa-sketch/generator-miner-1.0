@@ -7,6 +7,12 @@ podchodzi do nich, a gdy narzędzie jest zużyte, idzie do kowadła i klika slot
 
 Samodzielny mod (Minecraft 1.21.11, Yarn `1.21.11+build.6`). Nie łącz go z jednoczesnym chodzeniem innych botów - oba sterują klawiszami ruchu.
 
+## Menu (klawisz G)
+Cztery zakładki w designie AutoMiner Ultimate: **Dashboard** (START/STOP, statusy, szybkie ustawienia), **Generators** (lista, dodawanie, skan, usuwanie),
+**Auto Repair** (kowadło, progi, słowo kluczowe/slot przycisku naprawy), **Settings** (ruch, HUD, podświetlenia, akcent).
+Skróty: G menu, H start/stop; pozostałe w Opcje → Sterowanie → Generator Miner.
+W świecie: zielony obrys = generator gotowy, czerwony = czeka, żółty = cel bota, fioletowy = kowadło.
+
 ## Konfiguracja na serwerze (komendy czatu)
 
 1. Stań przy generatorach, patrz na jeden i wpisz `/gen scan 10` (zaznacza wszystkie bloki tego typu w promieniu 10),
