@@ -13,6 +13,15 @@ Cztery zakładki w designie AutoMiner Ultimate: **Dashboard** (START/STOP, statu
 Skróty: G menu, H start/stop; pozostałe w Opcje → Sterowanie → Generator Miner.
 W świecie: zielony obrys = generator gotowy, czerwony = czeka, żółty = cel bota, fioletowy = kowadło.
 
+## Strefy (zalecane)
+Zamiast klikać pojedyncze bloki zaznaczasz **miejsce** z generatorami:
+- **AUTO ZONE** (zakładka Zones lub `/gen zone auto <promień>`): patrz na jeden blok generatora - strefa obejmie wszystkie takie same bloki w promieniu.
+- **Ręcznie:** `/gen zone pos1` i `/gen zone pos2` (patrząc na rogi), opcjonalnie `/gen zone type` (typ bloku pod celownikiem do filtra),
+  potem `/gen zone create [nazwa]`. Bez filtra strefa przyjmuje każdy blok (poza powietrzem, płynami i nie do wykopania).
+- `/gen zone list`, `/gen zone remove [numer]` (bez numeru: strefa z blokiem pod celownikiem), `/gen zone clear`.
+Bot idzie do najbliższego gotowego bloku ze stref i staje w zasięgu; Ty niszczysz bloki. Niebieski obrys = strefa, zielone = gotowe bloki.
+Limit: 60000 bloków na strefę.
+
 ## Konfiguracja na serwerze (komendy czatu)
 
 1. Stań przy generatorach, patrz na jeden i wpisz `/gen scan 10` (zaznacza wszystkie bloki tego typu w promieniu 10),

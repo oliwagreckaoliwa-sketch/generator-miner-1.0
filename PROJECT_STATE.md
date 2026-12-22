@@ -9,12 +9,12 @@ naprawia narzędzie przy kowadle (klik w slot menu serwera). Osobny mod od AutoM
 ## Stan techniczny
 - Minecraft 1.21.11, Java 21, Yarn 1.21.11+build.6, Loom 1.14.10, Fabric API 0.141.6+1.21.11. Mod id `generator_miner`.
 - Własna przestrzeń nazw `genminer.*` (brak kolizji klas z AutoMiner Ultimate - oba mody mogą działać razem).
-- Build: GitHub Actions, artefakt `generator-miner-1.21.11`; błędy kompilatora trafiają do adnotacji joba. Ostatni build OK (e731105).
+- Build: GitHub Actions, artefakt `generator-miner-1.21.11`; błędy kompilatora trafiają do adnotacji joba. Ostatni build OK (7554929).
 
 ## Moduły
 - `genminer.nav` - pathfinding A* (czysta Java w NavWorld/AStar/GoalNear, testowana w `tools/navtest`) + warstwa MC (McSource, PathFollower, Navigator, GoalReach).
-- `genminer.generators` - GeneratorBot (maszyna stanów), GenData (dane + ustawienia, JSON), GenActions (wspólne akcje), GenCommands (/gen), GeneratorModule (rejestracje).
-- `genminer.gui` - menu (G): Dashboard, Generators, Auto Repair, Settings; Ui/Draw skopiowane 1:1 z AutoMiner Ultimate.
+- `genminer.generators` - GeneratorBot (maszyna stanów), GenData (dane, strefy, ustawienia, JSON), Zones (skaner stref), GenActions (wspólne akcje), GenCommands (/gen), GeneratorModule (rejestracje).
+- `genminer.gui` - menu (G): Dashboard, Zones, Blocks, Auto Repair, Settings; Ui/Draw skopiowane 1:1 z AutoMiner Ultimate.
 - `genminer.hud` - HUD; `genminer.render.Highlights` - obrysy generatorów/kowadła/celu; `genminer.keybinds` - skróty; `genminer.notifications` - toasty.
 - Konfiguracja: `config/generator-miner.json`.
 

@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 2026-12-22 (strefy)
+- Strefy generatorów zamiast pojedynczych bloków: prostopadłościan + opcjonalny filtr typów (pusty = każdy blok).
+- Tworzenie: AUTO ZONE (jedno kliknięcie: obejmuje wszystkie takie same bloki w promieniu wokół bloku pod celownikiem)
+  albo dwa rogi + CREATE ZONE (+ opcjonalny filtr typów). Komendy `/gen zone pos1|pos2|type|types clear|create|auto|list|remove|clear`.
+- `Zones` skanuje strefy w pobliżu co ~0,5 s (cache); gotowy blok = pasuje do filtra, nie powietrze/płyn, możliwy do wykopania.
+- Bot celuje w najbliższy gotowy blok ze stref (obok pojedynczych bloków); zakładki: Zones (nowa) i Blocks (pojedyncze bloki).
+- HUD/Dashboard: liczba gotowych bloków i stref; obrysy: niebieski = strefa, zielony = gotowe bloki.
+- Skróty (bez przypisania): róg 1, róg 2, utwórz strefę, auto-strefa.
+
 ## 2026-12-22
 - Osobny mod "Generator Miner" (id `generator_miner`), przestrzeń nazw `genminer.*`.
 - Menu (G) w tym samym designie co AutoMiner Ultimate: Dashboard, Generators (lista, dodawanie, skan, usuwanie, CLEAR ALL z potwierdzeniem),
