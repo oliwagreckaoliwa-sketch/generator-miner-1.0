@@ -16,7 +16,7 @@ public final class GeneratorsPanel extends GuiPanel {
 
     @Override
     public String title() {
-        return "Generators";
+        return "Blocks";
     }
 
     @Override
@@ -29,7 +29,7 @@ public final class GeneratorsPanel extends GuiPanel {
         int top = y - off;
         int cy = top + 2;
 
-        section(ui, "Select generators (look at one first)", x + 2, cy);
+        section(ui, "Single blocks (look at one first)", x + 2, cy);
         cy += 14;
         ui.card(x, cy, cw, 70);
         int ix = x + 10;
@@ -49,7 +49,7 @@ public final class GeneratorsPanel extends GuiPanel {
 
         int ready = 0;
         for (GenData.Entry e : list) if (inWorld && GeneratorBot.isReady(c, e)) ready++;
-        section(ui, "Generators here (" + ready + " ready / " + list.size() + ")", x + 2, cy);
+        section(ui, "Single blocks here (" + ready + " ready / " + list.size() + ")", x + 2, cy);
         boolean confirming = System.currentTimeMillis() < clearConfirmUntil;
         ui.button("g-clear", x + cw - 118, cy - 5, 118, 16, confirming ? "CONFIRM CLEAR ALL" : "CLEAR ALL",
                 confirming ? Ui.Style.DANGER : Ui.Style.GHOST, !list.isEmpty(), () -> {

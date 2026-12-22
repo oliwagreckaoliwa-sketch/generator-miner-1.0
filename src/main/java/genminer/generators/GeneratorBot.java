@@ -72,6 +72,15 @@ public final class GeneratorBot {
         return true;
     }
 
+    /** Liczba gotowych bloków: zaznaczone pojedynczo + bloki w strefach. */
+    public static int readyCount(MinecraftClient mc) {
+        if (mc.world == null) return 0;
+        String dim = dim(mc);
+        int n = Zones.readyTotal(dim);
+        for (GenData.Entry e : GenData.forDim(dim)) if (isReady(mc, e)) n++;
+        return n;
+    }
+
     /** Aktualny cel (generator), do którego bot idzie / przy którym czeka; null gdy brak. */
     public static BlockPos targetPos() {
         boolean has = state == State.WALK_GEN || state == State.AT_GEN;
@@ -426,6 +435,20 @@ public final class GeneratorBot {
             if (d < best) {
                 best = d;
                 bestE = e;
+            }
+        }
+        // bloki ze stref (tymczasowe wpisy - gotowe, dopóki ten sam blok stoi na miejscu)
+        String dim = dim(mc);
+        for (GenData.Zone z : GenData.zonesFor(dim)) {
+            for (BlockPos pos : Zones.ready(z)) {
+                Long cd = cooldown.get(pos.asLong());
+                if (cd != null && cd > now) continue;
+                double d = Vec3d.ofCenter(pos).squaredDistanceTo(me);
+                if (d >= best) continue;
+                Block b = mc.world.getBlockState(pos).getBlock();
+                if (b == Blocks.AIR) continue;
+                best = d;
+                bestE = GenData.synthetic(dim, pos, b);
             }
         }
         return bestE;

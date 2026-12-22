@@ -3,6 +3,8 @@ package genminer.generators;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
@@ -93,6 +95,151 @@ public final class GenActions {
         GenData.setAnvil(GeneratorBot.dim(mc()), p);
         saveMsg("Kowadło ustawione: " + GeneratorBot.fmt(p));
         return true;
+    }
+
+    // ------------------------------------------------------------------ strefy
+
+    private static BlockPos corner1, corner2;
+    private static String cornerDim1, cornerDim2;
+    private static final List<String> pendingTypes = new ArrayList<>();
+
+    public static BlockPos corner(int n) {
+        return n == 1 ? corner1 : corner2;
+    }
+
+    public static List<String> pendingTypes() {
+        return pendingTypes;
+    }
+
+    /** Ustawia róg strefy (1 lub 2) na bloku pod celownikiem. */
+    public static boolean setCorner(int n) {
+        BlockPos p = looked();
+        if (p == null || mc().world == null) return false;
+        String dim = GeneratorBot.dim(mc());
+        if (n == 1) {
+            corner1 = p;
+            cornerDim1 = dim;
+        } else {
+            corner2 = p;
+            cornerDim2 = dim;
+        }
+        GeneratorModule.say("Róg " + n + ": " + GeneratorBot.fmt(p));
+        return true;
+    }
+
+    public static boolean addPendingType() {
+        BlockPos p = looked();
+        if (p == null || mc().world == null) return false;
+        String id = Registries.BLOCK.getId(mc().world.getBlockState(p).getBlock()).toString();
+        if (pendingTypes.contains(id)) {
+            GeneratorModule.say("Ten typ już jest na liście: " + id);
+            return false;
+        }
+        pendingTypes.add(id);
+        GeneratorModule.say("Typ dodany do filtra: " + id + " (razem " + pendingTypes.size() + ")");
+        return true;
+    }
+
+    public static void clearPendingTypes() {
+        pendingTypes.clear();
+        GeneratorModule.say("Filtr typów wyczyszczony (strefa przyjmie każdy blok).");
+    }
+
+    /** Tworzy strefę z dwóch rogów i filtra typów. */
+    public static GenData.Zone createZone(String name) {
+        if (corner1 == null || corner2 == null) {
+            GeneratorModule.say("Najpierw ustaw oba rogi (róg 1 i róg 2).");
+            return null;
+        }
+        if (!cornerDim1.equals(cornerDim2)) {
+            GeneratorModule.say("Rogi są w różnych wymiarach.");
+            return null;
+        }
+        GenData.Zone z = new GenData.Zone();
+        z.dim = cornerDim1;
+        z.x1 = corner1.getX(); z.y1 = corner1.getY(); z.z1 = corner1.getZ();
+        z.x2 = corner2.getX(); z.y2 = corner2.getY(); z.z2 = corner2.getZ();
+        z.types = new ArrayList<>(pendingTypes);
+        z.normalize();
+        if (z.volume() > Zones.MAX_VOLUME) {
+            GeneratorModule.say("Strefa za duża (" + z.volume() + " bloków, limit " + Zones.MAX_VOLUME + "). Zmniejsz ją.");
+            return null;
+        }
+        z.name = name == null || name.isBlank() ? "Zone " + (GenData.get().zones.size() + 1) : name.trim();
+        GenData.addZone(z);
+        corner1 = null;
+        corner2 = null;
+        pendingTypes.clear();
+        saveMsg("Strefa \"" + z.name + "\" utworzona: " + z.dimsText() + ", filtr: " + z.typeLabel());
+        return z;
+    }
+
+    /**
+     * Auto-strefa: bierze typ bloku pod celownikiem i obejmuje jedną strefą wszystkie takie bloki
+     * w promieniu r wokół tego bloku.
+     */
+    public static GenData.Zone autoZone(int r) {
+        BlockPos center = looked();
+        if (center == null || mc().world == null) return null;
+        MinecraftClient mc = mc();
+        Block block = mc.world.getBlockState(center).getBlock();
+        BlockPos.Mutable m = new BlockPos.Mutable();
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        int found = 0;
+        for (int x = -r; x <= r; x++) {
+            for (int y = -r; y <= r; y++) {
+                for (int z = -r; z <= r; z++) {
+                    m.set(center.getX() + x, center.getY() + y, center.getZ() + z);
+                    if (!mc.world.getBlockState(m).isOf(block)) continue;
+                    found++;
+                    minX = Math.min(minX, m.getX()); maxX = Math.max(maxX, m.getX());
+                    minY = Math.min(minY, m.getY()); maxY = Math.max(maxY, m.getY());
+                    minZ = Math.min(minZ, m.getZ()); maxZ = Math.max(maxZ, m.getZ());
+                }
+            }
+        }
+        if (found == 0) return null;
+        GenData.Zone z = new GenData.Zone();
+        z.dim = GeneratorBot.dim(mc);
+        z.x1 = minX; z.y1 = minY; z.z1 = minZ;
+        z.x2 = maxX; z.y2 = maxY; z.z2 = maxZ;
+        z.types = new ArrayList<>(List.of(Registries.BLOCK.getId(block).toString()));
+        z.normalize();
+        if (z.volume() > Zones.MAX_VOLUME) {
+            GeneratorModule.say("Wyszła za duża strefa (" + z.volume() + " bloków). Zmniejsz promień.");
+            return null;
+        }
+        z.name = block.getName().getString() + " zone " + (GenData.get().zones.size() + 1);
+        GenData.addZone(z);
+        saveMsg("Auto-strefa \"" + z.name + "\": " + z.dimsText() + ", znaleziono " + found + " bloków.");
+        return z;
+    }
+
+    public static boolean removeZone(GenData.Zone z) {
+        if (GenData.removeZone(z)) {
+            saveMsg("Usunięto strefę \"" + z.name + "\".");
+            return true;
+        }
+        return false;
+    }
+
+    /** Usuwa strefę, w której leży blok pod celownikiem. */
+    public static boolean removeZoneAtLooked() {
+        BlockPos p = looked();
+        if (p == null || mc().world == null) return false;
+        String dim = GeneratorBot.dim(mc());
+        for (GenData.Zone z : GenData.zonesFor(dim)) {
+            if (z.contains(p)) return removeZone(z);
+        }
+        GeneratorModule.say("Ten blok nie leży w żadnej strefie.");
+        return false;
+    }
+
+    public static void clearZones() {
+        String dim = GeneratorBot.dim(mc());
+        GenData.get().zones.removeIf(z -> dim.equals(z.dim));
+        saveMsg("Wyczyszczono strefy w tym wymiarze.");
     }
 
     public static void saveMsg(String msg) {

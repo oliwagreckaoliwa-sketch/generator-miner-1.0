@@ -45,13 +45,9 @@ public final class DashboardPanel extends GuiPanel {
                 });
         cy += 40;
 
-        int total = 0, ready = 0;
-        if (c.world != null) {
-            for (GenData.Entry e : GenData.forDim(dim)) {
-                total++;
-                if (GeneratorBot.isReady(c, e)) ready++;
-            }
-        }
+        int ready = GeneratorBot.readyCount(c);
+        int zoneCount = c.world == null ? 0 : GenData.zonesFor(dim).size();
+        int singles = c.world == null ? 0 : GenData.forDim(dim).size();
         int pct = GenActions.toolPercent(c);
 
         int cols = cw >= 360 ? 3 : 2;
@@ -59,10 +55,10 @@ public final class DashboardPanel extends GuiPanel {
         int cardW = (cw - gap * (cols - 1)) / cols;
         int cardH = 44;
 
-        String[] labels = {"STATUS", "GENERATORS", "ANVIL", "CYCLES", "REPAIRS", "TOOL", "SESSION TIME"};
+        String[] labels = {"STATUS", "READY BLOCKS", "ANVIL", "CYCLES", "REPAIRS", "TOOL", "SESSION TIME"};
         String[] values = {
                 GeneratorBot.statusText(),
-                ready + " / " + total,
+                String.valueOf(ready),
                 anvil ? "SET" : "NOT SET",
                 String.valueOf(ui.num("cycles", GeneratorBot.cycles())),
                 String.valueOf(ui.num("repairs", GeneratorBot.repairs())),
@@ -70,7 +66,7 @@ public final class DashboardPanel extends GuiPanel {
                 time(GeneratorBot.runningMs())};
         String[] subs = {
                 GeneratorBot.repairSuspended() ? "Repair suspended - see chat" : "Walks to ready generators",
-                "ready / selected here",
+                zoneCount + " zones, " + singles + " single blocks",
                 anvil ? GeneratorBot.fmt(GenData.anvilPos()) : "Look at it, then /gen anvil",
                 "generators you broke",
                 cfg.repairEnabled ? "Auto repair ON" : "Auto repair OFF",
@@ -99,21 +95,21 @@ public final class DashboardPanel extends GuiPanel {
         section(ui, "Quick setup (look at a block first)", x + 2, cy);
         cy += 14;
         int third = (cw - 16) / 3;
-        ui.button("q-add", x, cy, third, 22, "ADD BLOCK", Ui.Style.PRIMARY, c.world != null, () -> {
-            GenActions.add();
+        ui.button("q-add", x, cy, third, 22, "AUTO ZONE", Ui.Style.PRIMARY, c.world != null, () -> {
+            GenActions.autoZone(8);
             c.setScreen(null);
         });
         ui.button("q-anvil", x + third + 8, cy, third, 22, "SET ANVIL", Ui.Style.PRIMARY, c.world != null, () -> {
             GenActions.setAnvil();
             c.setScreen(null);
         });
-        ui.button("q-gens", x + (third + 8) * 2, cy, third, 22, "GENERATORS >", Ui.Style.GHOST, true,
+        ui.button("q-gens", x + (third + 8) * 2, cy, third, 22, "ZONES >", Ui.Style.GHOST, true,
                 () -> c.setScreen(new MainScreen(1)));
         cy += 30;
 
         ui.text("Shortcuts: G menu | H start / stop | all keys: Options > Controls", x + 2, cy, Draw.MUTED);
         cy += 12;
-        ui.text("Chat commands: /gen start | stop | add | scan <r> | anvil | status", x + 2, cy, Draw.MUTED);
+        ui.text("Chat commands: /gen start | stop | zone auto <r> | anvil | status", x + 2, cy, Draw.MUTED);
         cy += 14;
 
         contentH = cy - top + 6;

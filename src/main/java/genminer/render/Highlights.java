@@ -12,6 +12,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShapes;
+import genminer.generators.Zones;
 
 /**
  * Obrysy w świecie: zielony = generator gotowy, czerwony = czeka na regenerację,
@@ -22,6 +23,7 @@ public final class Highlights {
     private static final int WAITING = 0xFFEF4444;
     private static final int TARGET = 0xFFF59E0B;
     private static final int ANVIL = 0xFF8B5CF6;
+    private static final int ZONE = 0xFF3B82F6;
 
     private Highlights() {}
 
@@ -44,6 +46,14 @@ public final class Highlights {
             boolean drew = false;
             int count = 0;
 
+            for (GenData.Zone z : GenData.zonesFor(dim)) {
+                drew |= zoneBox(ms, vc, cam, z, ZONE);
+                for (BlockPos p : Zones.ready(z)) {
+                    if (Vec3d.ofCenter(p).squaredDistanceTo(me) > r2) continue;
+                    drew |= box(ms, vc, cam, p, READY);
+                    if (++count >= 400) break;
+                }
+            }
             for (GenData.Entry e : GenData.forDim(dim)) {
                 BlockPos p = e.pos();
                 if (Vec3d.ofCenter(p).squaredDistanceTo(me) > r2) continue;
@@ -62,6 +72,13 @@ public final class Highlights {
                 imm.draw(RenderLayers.lines());
             }
         });
+    }
+
+    private static boolean zoneBox(MatrixStack ms, VertexConsumer vc, Vec3d cam, GenData.Zone z, int color) {
+        VertexRendering.drawOutline(ms, vc,
+                VoxelShapes.cuboid(0, 0, 0, z.x2 - z.x1 + 1, z.y2 - z.y1 + 1, z.z2 - z.z1 + 1),
+                z.x1 - cam.x, z.y1 - cam.y, z.z1 - cam.z, color, 1.0f);
+        return true;
     }
 
     private static boolean box(MatrixStack ms, VertexConsumer vc, Vec3d cam, BlockPos pos, int color) {

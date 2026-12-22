@@ -17,14 +17,14 @@ import net.minecraft.text.Text;
 public final class MainScreen extends Screen {
     private static int lastTab = 0;
 
-    private static final String[] NAMES = {"Dashboard", "Generators", "Auto Repair", "Settings"};
+    private static final String[] NAMES = {"Dashboard", "Zones", "Blocks", "Auto Repair", "Settings"};
     private static final int SIDEBAR_W = 108;
 
     private final GuiPanel[] panels = {
-            new DashboardPanel(), new GeneratorsPanel(), new RepairPanel(), new SettingsPanel()};
+            new DashboardPanel(), new ZonesPanel(), new GeneratorsPanel(), new RepairPanel(), new SettingsPanel()};
     private final ItemStack[] icons = {
-            new ItemStack(Items.COMPASS), new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.ANVIL),
-            new ItemStack(Items.COMPARATOR)};
+            new ItemStack(Items.COMPASS), new ItemStack(Items.MAP), new ItemStack(Items.IRON_PICKAXE),
+            new ItemStack(Items.ANVIL), new ItemStack(Items.COMPARATOR)};
     private final Ui ui = new Ui();
     private int tab;
 

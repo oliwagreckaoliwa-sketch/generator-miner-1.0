@@ -29,6 +29,29 @@ public final class GenCommands {
                 .then(literal("start").executes(c -> { GeneratorBot.start(mc()); return 1; }))
                 .then(literal("stop").executes(c -> { GeneratorBot.stop(mc(), "Stop."); return 1; }))
                 .then(literal("toggle").executes(c -> { GeneratorBot.toggle(mc()); return 1; }))
+                .then(literal("zone")
+                        .then(literal("pos1").executes(c -> GenActions.setCorner(1) ? 1 : 0))
+                        .then(literal("pos2").executes(c -> GenActions.setCorner(2) ? 1 : 0))
+                        .then(literal("type").executes(c -> GenActions.addPendingType() ? 1 : 0))
+                        .then(literal("types").then(literal("clear").executes(c -> {
+                            GenActions.clearPendingTypes();
+                            return 1;
+                        })))
+                        .then(literal("create")
+                                .executes(c -> GenActions.createZone(null) != null ? 1 : 0)
+                                .then(argument("name", StringArgumentType.greedyString())
+                                        .executes(c -> GenActions.createZone(StringArgumentType.getString(c, "name")) != null ? 1 : 0)))
+                        .then(literal("auto").then(argument("radius", IntegerArgumentType.integer(1, 24))
+                                .executes(c -> GenActions.autoZone(IntegerArgumentType.getInteger(c, "radius")) != null ? 1 : 0)))
+                        .then(literal("list").executes(c -> zoneList()))
+                        .then(literal("remove")
+                                .executes(c -> GenActions.removeZoneAtLooked() ? 1 : 0)
+                                .then(argument("index", IntegerArgumentType.integer(1))
+                                        .executes(c -> zoneRemove(IntegerArgumentType.getInteger(c, "index")))))
+                        .then(literal("clear").executes(c -> {
+                            GenActions.clearZones();
+                            return 1;
+                        })))
                 .then(literal("add").executes(c -> add()))
                 .then(literal("remove").executes(c -> remove()))
                 .then(literal("scan").then(argument("radius", IntegerArgumentType.integer(1, 24))
@@ -103,6 +126,30 @@ public final class GenCommands {
 
     private static int anvil() {
         return GenActions.setAnvil() ? 1 : 0;
+    }
+
+    private static int zoneList() {
+        MinecraftClient mc = mc();
+        java.util.List<GenData.Zone> zs = GenData.zonesFor(GeneratorBot.dim(mc));
+        if (zs.isEmpty()) {
+            GeneratorModule.say("Brak stref. Użyj /gen zone pos1, pos2, create albo /gen zone auto <promień>.");
+            return 1;
+        }
+        int i = 1;
+        for (GenData.Zone z : zs) {
+            GeneratorModule.say(i++ + ". " + z.name + " | " + z.dimsText() + " | " + z.typeLabel()
+                    + " | gotowe: " + Zones.ready(z).size());
+        }
+        return 1;
+    }
+
+    private static int zoneRemove(int index) {
+        java.util.List<GenData.Zone> zs = GenData.zonesFor(GeneratorBot.dim(mc()));
+        if (index < 1 || index > zs.size()) {
+            GeneratorModule.say("Nie ma strefy o numerze " + index + " (/gen zone list).");
+            return 0;
+        }
+        return GenActions.removeZone(zs.get(index - 1)) ? 1 : 0;
     }
 
     private static int list() {

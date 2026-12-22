@@ -14,7 +14,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Dane modułu: zaznaczone generatory, kowadło i ustawienia. Zapis do config/generator-miner.json. */
 public final class GenData {
@@ -43,8 +45,69 @@ public final class GenData {
         }
     }
 
+    /** Strefa (miejsce generatorów): prostopadłościan + opcjonalny filtr typów bloków (pusty = każdy blok). */
+    public static final class Zone {
+        public String name;
+        public String dim;
+        public int x1, y1, z1, x2, y2, z2;      // x1<=x2, y1<=y2, z1<=z2
+        public List<String> types = new ArrayList<>();
+        private transient Set<Block> blocks;
+        private transient boolean built;
+
+        public long volume() {
+            return (long) (x2 - x1 + 1) * (y2 - y1 + 1) * (z2 - z1 + 1);
+        }
+
+        public String dimsText() {
+            return (x2 - x1 + 1) + "x" + (y2 - y1 + 1) + "x" + (z2 - z1 + 1);
+        }
+
+        public boolean contains(BlockPos p) {
+            return p.getX() >= x1 && p.getX() <= x2 && p.getY() >= y1 && p.getY() <= y2
+                    && p.getZ() >= z1 && p.getZ() <= z2;
+        }
+
+        public void normalize() {
+            int t;
+            if (x1 > x2) { t = x1; x1 = x2; x2 = t; }
+            if (y1 > y2) { t = y1; y1 = y2; y2 = t; }
+            if (z1 > z2) { t = z1; z1 = z2; z2 = t; }
+            if (types == null) types = new ArrayList<>();
+            built = false;
+        }
+
+        /** Zbiór dozwolonych bloków albo null, gdy strefa przyjmuje każdy blok. */
+        public Set<Block> blockSet() {
+            if (!built) {
+                built = true;
+                if (types == null || types.isEmpty()) {
+                    blocks = null;
+                } else {
+                    Set<Block> set = new HashSet<>();
+                    for (String t : types) {
+                        Identifier id = Identifier.tryParse(t);
+                        if (id != null) {
+                            Block b = Registries.BLOCK.get(id);
+                            if (b != Blocks.AIR) set.add(b);
+                        }
+                    }
+                    blocks = set.isEmpty() ? null : set;
+                }
+            }
+            return blocks;
+        }
+
+        public String typeLabel() {
+            if (types == null || types.isEmpty()) return "ANY BLOCK";
+            Identifier id = Identifier.tryParse(types.get(0));
+            String first = id == null ? types.get(0) : Registries.BLOCK.get(id).getName().getString();
+            return types.size() == 1 ? first : first + " +" + (types.size() - 1);
+        }
+    }
+
     public static final class Store {
         public List<Entry> generators = new ArrayList<>();
+        public List<Zone> zones = new ArrayList<>();
         public Integer anvilX, anvilY, anvilZ;
         public String anvilDim;
 
@@ -75,6 +138,8 @@ public final class GenData {
 
         public void sanitize() {
             if (generators == null) generators = new ArrayList<>();
+            if (zones == null) zones = new ArrayList<>();
+            for (Zone z : zones) z.normalize();
             reach = clamp(reach, 1.5, 4.5);
             repairThreshold = clamp(repairThreshold, 0.01, 0.9);
             minDurability = (int) clamp(minDurability, 0, 5000);
@@ -173,6 +238,34 @@ public final class GenData {
     public static boolean remove(String dim, BlockPos pos) {
         Entry e = find(dim, pos);
         return e != null && store.generators.remove(e);
+    }
+
+    /** Tymczasowy wpis (nie zapisywany) dla bloku ze strefy. */
+    public static Entry synthetic(String dim, BlockPos pos, Block block) {
+        Entry e = new Entry();
+        e.x = pos.getX();
+        e.y = pos.getY();
+        e.z = pos.getZ();
+        e.dim = dim;
+        e.block = Registries.BLOCK.getId(block).toString();
+        return e;
+    }
+
+    public static List<Zone> zonesFor(String dim) {
+        List<Zone> out = new ArrayList<>();
+        for (Zone z : store.zones) {
+            if (dim.equals(z.dim)) out.add(z);
+        }
+        return out;
+    }
+
+    public static void addZone(Zone z) {
+        z.normalize();
+        store.zones.add(z);
+    }
+
+    public static boolean removeZone(Zone z) {
+        return store.zones.remove(z);
     }
 
     public static boolean hasAnvil(String dim) {

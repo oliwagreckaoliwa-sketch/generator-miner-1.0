@@ -26,6 +26,7 @@ public final class GeneratorModule {
         ClientTickEvents.START_CLIENT_TICK.register(GeneratorBot::tick);
         ClientTickEvents.END_CLIENT_TICK.register(c -> {
             KeybindManager.tick(c);
+            Zones.tick(c);
             GenData.tick();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {

@@ -32,16 +32,11 @@ public final class GenHud {
         };
         out.add(new Line("STATUS: " + GeneratorBot.statusText(), col));
 
-        int total = 0, ready = 0;
-        if (c.world != null) {
-            String dim = GeneratorBot.dim(c);
-            for (GenData.Entry e : GenData.forDim(dim)) {
-                total++;
-                if (GeneratorBot.isReady(c, e)) ready++;
-            }
-        }
+        int ready = GeneratorBot.readyCount(c);
+        int zones = c.world == null ? 0 : GenData.zonesFor(GeneratorBot.dim(c)).size();
         out.add(Line.GAP);
-        out.add(new Line("Generators: " + ready + " / " + total + " ready", ready > 0 ? Draw.ON : Draw.TEXT));
+        out.add(new Line("Ready blocks: " + ready, ready > 0 ? Draw.ON : Draw.TEXT));
+        out.add(new Line("Zones: " + zones, Draw.TEXT));
         out.add(new Line("Cycles: " + GeneratorBot.cycles(), Draw.TEXT));
         out.add(new Line("Repairs: " + GeneratorBot.repairs(), Draw.TEXT));
         int pct = GenActions.toolPercent(c);
