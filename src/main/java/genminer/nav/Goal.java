@@ -1,4 +1,4 @@
-package autominer.nav;
+package genminer.nav;
 
 /** Cel wyszukiwania trasy. */
 public interface Goal {

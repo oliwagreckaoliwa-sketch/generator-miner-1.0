@@ -38,7 +38,7 @@ Jeśli bot nie znajdzie przycisku naprawy, wypisze na czacie sloty menu (`numer=
 - Gdy zniszczysz generator, wybiera następny gotowy. Jeśli żaden nie jest gotowy, czeka.
 - Naprawa: sprawdza przedmiot w ręce. Gdy zużyty, idzie do kowadła, klika prawym, w menu klika slot naprawy, zamyka menu.
 - Naprawa nie pomogła 2 razy lub brak drogi → naprawa wyłączona do ponownego `/gen start` (komunikat na czacie).
-- Dane zapisują się w `config/autominer-generators.json`.
+- Dane zapisują się w `config/generator-miner.json`.
 
 ## Uwagi
 

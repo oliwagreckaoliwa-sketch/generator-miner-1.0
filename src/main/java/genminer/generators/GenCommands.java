@@ -1,4 +1,4 @@
-package autominer.generators;
+package genminer.generators;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
@@ -7,13 +7,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
 
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
@@ -63,6 +57,7 @@ public final class GenCommands {
     // ------------------------------------------------------------------ pomocnicze
 
     private static int done(String name) {
+        GenData.get().sanitize();
         boolean ok = GenData.save();
         GeneratorModule.say(ok ? "Ustawiono: " + name : "Ustawiono " + name + ", ale ZAPIS DO PLIKU NIE POWIÓDŁ SIĘ.");
         return 1;
@@ -89,77 +84,25 @@ public final class GenCommands {
         }));
     }
 
-    private static BlockPos looked() {
-        HitResult h = mc().crosshairTarget;
-        if (h instanceof BlockHitResult b && h.getType() == HitResult.Type.BLOCK) return b.getBlockPos();
-        GeneratorModule.say("Patrz na blok (celownik na bloku w zasięgu).");
-        return null;
-    }
-
     private static int add() {
-        BlockPos p = looked();
-        if (p == null) return 0;
-        MinecraftClient mc = mc();
-        Block b = mc.world.getBlockState(p).getBlock();
-        String dim = GeneratorBot.dim(mc);
-        if (!GenData.add(dim, p, b)) {
-            GeneratorModule.say("Ten blok już jest zaznaczony.");
-            return 0;
-        }
-        saveMsg("Dodano generator " + GeneratorBot.fmt(p) + " (" + Registries.BLOCK.getId(b) + "). Razem: "
-                + GenData.forDim(dim).size());
-        return 1;
+        return GenActions.add() ? 1 : 0;
     }
 
     private static int remove() {
-        BlockPos p = looked();
-        if (p == null) return 0;
-        String dim = GeneratorBot.dim(mc());
-        if (GenData.remove(dim, p)) saveMsg("Usunięto generator " + GeneratorBot.fmt(p));
-        else GeneratorModule.say("Ten blok nie był zaznaczony.");
-        return 1;
+        return GenActions.remove() ? 1 : 0;
     }
 
-    /** Zaznacza wszystkie bloki tego samego typu co blok pod celownikiem w promieniu wokół gracza. */
     private static int scan(int r) {
-        BlockPos looked = looked();
-        if (looked == null) return 0;
-        MinecraftClient mc = mc();
-        BlockState ref = mc.world.getBlockState(looked);
-        Block block = ref.getBlock();
-        String dim = GeneratorBot.dim(mc);
-        BlockPos c = mc.player.getBlockPos();
-        BlockPos.Mutable m = new BlockPos.Mutable();
-        int added = 0;
-        outer:
-        for (int x = -r; x <= r; x++) {
-            for (int y = -r; y <= r; y++) {
-                for (int z = -r; z <= r; z++) {
-                    m.set(c.getX() + x, c.getY() + y, c.getZ() + z);
-                    if (!mc.world.getBlockState(m).isOf(block)) continue;
-                    if (GenData.add(dim, m.toImmutable(), block)) added++;
-                    if (added >= 1000) break outer;
-                }
-            }
-        }
-        saveMsg("Zaznaczono " + added + " bloków typu " + Registries.BLOCK.getId(block)
-                + (added >= 1000 ? " (limit 1000)" : "") + ". Uwaga: jeśli to zwykły kamień, usuń nadmiar przez /gen clear.");
-        return 1;
+        return GenActions.scan(r) > 0 ? 1 : 0;
     }
 
     private static int clear() {
-        String dim = GeneratorBot.dim(mc());
-        GenData.get().generators.removeIf(e -> dim.equals(e.dim));
-        saveMsg("Wyczyszczono generatory w tym wymiarze.");
+        GenActions.clear();
         return 1;
     }
 
     private static int anvil() {
-        BlockPos p = looked();
-        if (p == null) return 0;
-        GenData.setAnvil(GeneratorBot.dim(mc()), p);
-        saveMsg("Kowadło ustawione: " + GeneratorBot.fmt(p));
-        return 1;
+        return GenActions.setAnvil() ? 1 : 0;
     }
 
     private static int list() {
@@ -178,10 +121,5 @@ public final class GenCommands {
                 + " timeout=" + s.waitTimeoutSec + " sprint=" + s.sprint + " face=" + s.faceGenerator
                 + " repair=" + s.repairEnabled);
         return 1;
-    }
-
-    private static void saveMsg(String msg) {
-        boolean ok = GenData.save();
-        GeneratorModule.say(ok ? msg : msg + " (UWAGA: zapis do pliku nie powiódł się)");
     }
 }

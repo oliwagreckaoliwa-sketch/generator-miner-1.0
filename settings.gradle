@@ -6,4 +6,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'autominer-generators'
+rootProject.name = 'generator-miner'

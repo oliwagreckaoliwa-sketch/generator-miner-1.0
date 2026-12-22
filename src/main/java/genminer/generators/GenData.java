@@ -1,4 +1,4 @@
-package autominer.generators;
+package genminer.generators;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -16,12 +16,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Dane modułu: zaznaczone generatory, kowadło i ustawienia. Zapis do config/autominer-generators.json. */
+/** Dane modułu: zaznaczone generatory, kowadło i ustawienia. Zapis do config/generator-miner.json. */
 public final class GenData {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private static Path file() {
-        return FabricLoader.getInstance().getConfigDir().resolve("autominer-generators.json");
+        return FabricLoader.getInstance().getConfigDir().resolve("generator-miner.json");
     }
 
     public static final class Entry {
@@ -59,6 +59,39 @@ public final class GenData {
         public boolean sprint = true;
         public boolean faceGenerator = false; // czy obracać kamerę w stronę generatora
         public boolean repairEnabled = true;
+
+        // wygląd i HUD
+        public int accentIndex = 0;           // 0 = fiolet, 1 = niebieski
+        public boolean animations = true;
+        public boolean showNotifications = true;
+        public double notificationSeconds = 3.0;
+        public boolean showHighlights = true;
+        public int highlightRange = 48;
+        public boolean hudVisible = true;
+        public int hudX = 6;
+        public int hudY = 6;
+        public double hudScale = 1.0;
+        public double hudOpacity = 0.75;
+
+        public void sanitize() {
+            if (generators == null) generators = new ArrayList<>();
+            reach = clamp(reach, 1.5, 4.5);
+            repairThreshold = clamp(repairThreshold, 0.01, 0.9);
+            minDurability = (int) clamp(minDurability, 0, 5000);
+            menuDelayTicks = (int) clamp(menuDelayTicks, 0, 100);
+            waitTimeoutSec = (int) clamp(waitTimeoutSec, 5, 3600);
+            accentIndex = (int) clamp(accentIndex, 0, 1);
+            notificationSeconds = clamp(notificationSeconds, 1.0, 8.0);
+            highlightRange = (int) clamp(highlightRange, 8, 128);
+            hudX = (int) clamp(hudX, 0, 4000);
+            hudY = (int) clamp(hudY, 0, 4000);
+            hudScale = clamp(hudScale, 0.5, 2.0);
+            hudOpacity = clamp(hudOpacity, 0.1, 1.0);
+        }
+
+        private static double clamp(double v, double lo, double hi) {
+            return Math.max(lo, Math.min(hi, v));
+        }
     }
 
     private static Store store = new Store();
@@ -74,12 +107,24 @@ public final class GenData {
             String json = Files.readString(f, StandardCharsets.UTF_8);
             Store s = GSON.fromJson(json, Store.class);
             if (s != null) {
-                if (s.generators == null) s.generators = new ArrayList<>();
+                s.sanitize();
                 store = s;
             }
         } catch (Exception e) {
             System.err.println("[AutoMiner/Gen] Nie udało się wczytać " + f + ": " + e);
         }
+    }
+
+    private static boolean dirty;
+    private static long lastSaveMs;
+
+    public static void markDirty() {
+        dirty = true;
+    }
+
+    /** Wołane co tick: zapisuje zmiany najwyżej raz na 2 sekundy. */
+    public static void tick() {
+        if (dirty && System.currentTimeMillis() - lastSaveMs > 2000) save();
     }
 
     /** @return true tylko gdy zapis się powiódł. */
@@ -88,6 +133,8 @@ public final class GenData {
             Path f = file();
             Files.createDirectories(f.getParent());
             Files.writeString(f, GSON.toJson(store), StandardCharsets.UTF_8);
+            dirty = false;
+            lastSaveMs = System.currentTimeMillis();
             return true;
         } catch (IOException e) {
             System.err.println("[AutoMiner/Gen] Błąd zapisu: " + e);

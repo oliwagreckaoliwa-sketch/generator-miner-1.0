@@ -1,4 +1,4 @@
-package autominer.nav;
+package genminer.nav;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;

@@ -1,4 +1,4 @@
-package autominer.nav;
+package genminer.nav;
 
 import java.util.ArrayList;
 import java.util.Collections;

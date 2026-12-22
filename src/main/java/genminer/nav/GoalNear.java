@@ -1,4 +1,4 @@
-package autominer.nav;
+package genminer.nav;
 
 /** Cel: stanąć w poziomym promieniu {@code horiz} i pionowej odległości {@code vert} od bloku. */
 public final class GoalNear implements Goal {

@@ -1,7 +1,7 @@
-package autominer.generators;
+package genminer.generators;
 
-import autominer.nav.GoalReach;
-import autominer.nav.Navigator;
+import genminer.nav.GoalReach;
+import genminer.nav.Navigator;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
@@ -48,7 +48,10 @@ public final class GeneratorBot {
     private static int openAttempts;
     private static int repairFailures;
     private static boolean repairSuspended;
-    private static int hudTick;
+    private static boolean forceRepair;
+    private static long startedAtMs;
+    private static int statCycles;
+    private static int statRepairs;
 
     private GeneratorBot() {}
 
@@ -58,6 +61,48 @@ public final class GeneratorBot {
 
     public static State state() {
         return state;
+    }
+
+    /** Wymusza jednorazową naprawę (bot musi działać i kowadło musi być ustawione). */
+    public static boolean requestRepair(MinecraftClient mc) {
+        if (!isRunning() || mc.world == null || !GenData.hasAnvil(dim(mc))) return false;
+        repairSuspended = false;
+        repairFailures = 0;
+        forceRepair = true;
+        return true;
+    }
+
+    /** Aktualny cel (generator), do którego bot idzie / przy którym czeka; null gdy brak. */
+    public static BlockPos targetPos() {
+        boolean has = state == State.WALK_GEN || state == State.AT_GEN;
+        return has && targetEntry != null ? targetEntry.pos() : null;
+    }
+
+    public static int cycles() {
+        return statCycles;
+    }
+
+    public static int repairs() {
+        return statRepairs;
+    }
+
+    public static long runningMs() {
+        return state == State.OFF || startedAtMs == 0 ? 0 : System.currentTimeMillis() - startedAtMs;
+    }
+
+    public static boolean repairSuspended() {
+        return repairSuspended;
+    }
+
+    public static String statusText() {
+        return switch (state) {
+            case OFF -> "OFF";
+            case IDLE -> "SEARCHING";
+            case WALK_GEN -> "WALKING";
+            case AT_GEN -> "WAITING FOR YOU";
+            case WALK_ANVIL -> "TO ANVIL";
+            default -> "REPAIRING";
+        };
     }
 
     // ------------------------------------------------------------------ start / stop
@@ -70,6 +115,10 @@ public final class GeneratorBot {
             return;
         }
         cooldown.clear();
+        startedAtMs = System.currentTimeMillis();
+        statCycles = 0;
+        statRepairs = 0;
+        forceRepair = false;
         repairSuspended = false;
         repairFailures = 0;
         targetEntry = null;
@@ -110,7 +159,6 @@ public final class GeneratorBot {
 
         tickCount++;
         nav.sprint = GenData.get().sprint;
-        hud(mc);
 
         switch (state) {
             case IDLE -> idle(mc);
@@ -187,6 +235,7 @@ public final class GeneratorBot {
 
     private static void atGen(MinecraftClient mc) {
         if (targetEntry == null || !isReady(mc, targetEntry)) {
+            if (targetEntry != null) statCycles++;
             state = State.IDLE; // gracz zniszczył generator (albo zniknął)
             return;
         }
@@ -207,6 +256,7 @@ public final class GeneratorBot {
     // ------------------------------------------------------------------ naprawa
 
     private static void startAnvil(MinecraftClient mc) {
+        forceRepair = false;
         BlockPos a = GenData.anvilPos();
         if (inReach(mc, a)) {
             beginMenu();
@@ -302,6 +352,7 @@ public final class GeneratorBot {
             }
         } else {
             repairFailures = 0;
+            statRepairs++;
         }
         state = State.IDLE;
     }
@@ -317,6 +368,7 @@ public final class GeneratorBot {
         GenData.Store cfg = GenData.get();
         if (!cfg.repairEnabled || repairSuspended || !GenData.hasAnvil(dim(mc))) return false;
         ItemStack s = mc.player.getMainHandStack();
+        if (forceRepair) return true;
         if (!s.isDamageable()) return false;
         int max = s.getMaxDamage();
         int left = max - s.getDamage();
@@ -379,7 +431,7 @@ public final class GeneratorBot {
         return bestE;
     }
 
-    static boolean isReady(MinecraftClient mc, GenData.Entry e) {
+    public static boolean isReady(MinecraftClient mc, GenData.Entry e) {
         Block b = e.blockType();
         return b != Blocks.AIR && mc.world.getBlockState(e.pos()).isOf(b);
     }
@@ -409,27 +461,11 @@ public final class GeneratorBot {
         p.setPitch((float) -Math.toDegrees(Math.atan2(dy, h)));
     }
 
-    static String dim(MinecraftClient mc) {
+    public static String dim(MinecraftClient mc) {
         return mc.world.getRegistryKey().getValue().toString();
     }
 
-    static String fmt(BlockPos p) {
+    public static String fmt(BlockPos p) {
         return p.getX() + " " + p.getY() + " " + p.getZ();
-    }
-
-    private static void hud(MinecraftClient mc) {
-        if (++hudTick % 10 != 0) return;
-        List<GenData.Entry> all = GenData.forDim(dim(mc));
-        int ready = 0;
-        for (GenData.Entry e : all) if (isReady(mc, e)) ready++;
-        String label = switch (state) {
-            case IDLE -> ready == 0 ? "czekam na regenerację" : "szukam celu";
-            case WALK_GEN -> "idę do generatora";
-            case AT_GEN -> "niszcz generator";
-            case WALK_ANVIL -> "idę do kowadła";
-            case OPEN_MENU, CLICK_REPAIR, CLOSE_MENU, VERIFY -> "naprawa";
-            default -> "";
-        };
-        mc.player.sendMessage(Text.literal("Gen " + ready + "/" + all.size() + " | " + label), true);
     }
 }

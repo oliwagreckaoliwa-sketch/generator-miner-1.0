@@ -33,7 +33,7 @@ jobs:
       - name: Upload mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: autominer-generators-1.21.11
+          name: generator-miner-1.21.11
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar

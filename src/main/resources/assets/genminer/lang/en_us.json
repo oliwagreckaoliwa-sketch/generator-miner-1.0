@@ -1,0 +1,10 @@
+{
+  "key.category.genminer.category": "Generator Miner",
+  "category.genminer": "Generator Miner",
+  "key.genminer.open_gui": "Open Generator Miner menu",
+  "key.genminer.toggle_bot": "Start / stop the bot",
+  "key.genminer.add_block": "Add targeted generator",
+  "key.genminer.remove_block": "Remove targeted generator",
+  "key.genminer.set_anvil": "Set targeted block as anvil",
+  "key.genminer.toggle_hud": "Show / hide HUD"
+}

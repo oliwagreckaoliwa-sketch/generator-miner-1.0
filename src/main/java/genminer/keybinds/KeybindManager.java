@@ -1,0 +1,54 @@
+package genminer.keybinds;
+
+import genminer.generators.GenActions;
+import genminer.generators.GenData;
+import genminer.generators.GeneratorBot;
+import genminer.gui.MainScreen;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
+
+/** Skróty konfigurowalne w Opcje -> Sterowanie -> Generator Miner. */
+public final class KeybindManager {
+    private static final KeyBinding.Category CATEGORY =
+            KeyBinding.Category.create(Identifier.of("genminer", "category"));
+    public static KeyBinding openGui;
+    public static KeyBinding toggleBot;
+    public static KeyBinding addBlock;
+    public static KeyBinding removeBlock;
+    public static KeyBinding setAnvil;
+    public static KeyBinding toggleHud;
+
+    private KeybindManager() {}
+
+    private static KeyBinding reg(String id, int key) {
+        return KeyBindingHelper.registerKeyBinding(new KeyBinding(id, InputUtil.Type.KEYSYM, key, CATEGORY));
+    }
+
+    public static void register() {
+        openGui = reg("key.genminer.open_gui", GLFW.GLFW_KEY_G);
+        toggleBot = reg("key.genminer.toggle_bot", GLFW.GLFW_KEY_H);
+        addBlock = reg("key.genminer.add_block", GLFW.GLFW_KEY_UNKNOWN);
+        removeBlock = reg("key.genminer.remove_block", GLFW.GLFW_KEY_UNKNOWN);
+        setAnvil = reg("key.genminer.set_anvil", GLFW.GLFW_KEY_UNKNOWN);
+        toggleHud = reg("key.genminer.toggle_hud", GLFW.GLFW_KEY_UNKNOWN);
+    }
+
+    public static void tick(MinecraftClient c) {
+        boolean inGame = c.player != null && c.world != null;
+        boolean free = inGame && c.currentScreen == null;
+        while (openGui.wasPressed()) { if (free) c.setScreen(new MainScreen()); }
+        while (toggleBot.wasPressed()) { if (inGame) GeneratorBot.toggle(c); }
+        while (addBlock.wasPressed()) { if (free) GenActions.add(); }
+        while (removeBlock.wasPressed()) { if (free) GenActions.remove(); }
+        while (setAnvil.wasPressed()) { if (free) GenActions.setAnvil(); }
+        while (toggleHud.wasPressed()) {
+            GenData.Store cfg = GenData.get();
+            cfg.hudVisible = !cfg.hudVisible;
+            GenData.markDirty();
+        }
+    }
+}

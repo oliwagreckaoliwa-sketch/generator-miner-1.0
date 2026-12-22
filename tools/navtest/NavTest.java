@@ -1,4 +1,4 @@
-import autominer.nav.*;
+import genminer.nav.*;
 import java.util.*;
 import java.util.function.*;
 

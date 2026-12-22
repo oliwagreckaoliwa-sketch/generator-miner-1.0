@@ -1,4 +1,4 @@
-package autominer.nav;
+package genminer.nav;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.hit.BlockHitResult;

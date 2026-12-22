@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "id": "autominer_generators",
+  "id": "generator_miner",
   "version": "${version}",
-  "name": "AutoMiner Generators",
-  "description": "Kliencki mod: chodzi do zregenerowanych generatorow, czeka az je zniszczysz, naprawia narzedzie przy kowadle. Wlasny pathfinding A*.",
-  "authors": ["AutoMiner Generators"],
+  "name": "Generator Miner",
+  "description": "Kliencki mod: chodzi do zregenerowanych generatorow, czeka az je zniszczysz, naprawia narzedzie przy kowadle. Wlasny pathfinding A*, menu i HUD.",
+  "authors": ["Generator Miner"],
   "license": "MIT",
   "environment": "client",
-  "entrypoints": { "client": ["autominer.generators.GeneratorsClient"] },
+  "entrypoints": { "client": ["genminer.GeneratorMiner"] },
   "depends": { "fabricloader": ">=0.18.1", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }
 }
