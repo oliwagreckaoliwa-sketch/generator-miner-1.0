@@ -10,3 +10,7 @@
 - 2026-12-22: Przyciski menu wymagające bloku pod celownikiem (ADD BLOCK, SET ANVIL) korzystają z ostatniego celu celownika i zamykają menu.
 - 2026-12-22: CLEAR ALL wymaga drugiego kliknięcia w ciągu 4 s (potwierdzenie).
 - 2026-12-22: Domyślne skróty: G menu, H start/stop; reszta bez przypisania.
+- 2026-12-23: GoalReach dostaje reach-0,6 (zapas), a stan AT_GEN ma histerezę (reach+1, ~12 ticków), by uniknąć migotania WALKING/WAITING.
+- 2026-12-23: Skan stref trzyma 1500 NAJBLIŻSZYCH oczom bloków (kopiec), a nie pierwsze w kolejności skanowania.
+- 2026-12-23: Auto eat używa interactItem (bez klikania w blok) + przytrzymanego klawisza użycia; jabłko z głównego ekwipunku wymieniane slotem paska i wymieniane z powrotem.
+- 2026-12-23: Drugi róg tworzy strefę natychmiast; róg 1 (lub ten sam blok jako róg 2) przy ustawionym rogu 1 = anulowanie.

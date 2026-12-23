@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-23
+- Naprawa migotania WAITING FOR YOU <-> WALKING: cel nawigacji z zapasem 0,6 bloku, histereza w AT_GEN, przełączanie na inny blok w zasięgu.
+- Wykrywanie bloków nad graczem/wyżej: skan stref zachowuje 1500 najbliższych oczom bloków (było 3000 pierwszych w kolejności x,y,z), dystans liczony od oczu, bot najpierw sprawdza bloki już w zasięgu.
+- `/gen start` działa też gdy są tylko strefy (wcześniej wymagał pojedynczych bloków).
+- Auto eat: nowe ustawienia `autoEat` (domyślnie włączone) i `eatBelow` (domyślnie 2) w Settings; linia Food w HUD; stan EATING.
+- Rogi stref: drugi róg od razu tworzy strefę, róg 1 ponownie = anuluj. Usunięto przycisk CREATE ZONE, komendę `/gen zone create` i skrót zone_create.
+
 ## 2026-12-22 (strefy)
 - Strefy generatorów zamiast pojedynczych bloków: prostopadłościan + opcjonalny filtr typów (pusty = każdy blok).
 - Tworzenie: AUTO ZONE (jedno kliknięcie: obejmuje wszystkie takie same bloki w promieniu wokół bloku pod celownikiem)
