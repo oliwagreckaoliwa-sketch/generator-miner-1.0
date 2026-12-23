@@ -47,23 +47,22 @@ public final class ZonesPanel extends GuiPanel {
         // --- ręczna strefa ---
         section(ui, "Manual zone (two corners)", x + 2, cy);
         cy += 14;
-        ui.card(x, cy, cw, 118);
+        ui.card(x, cy, cw, 96);
         BlockPos c1 = GenActions.corner(1);
         BlockPos c2 = GenActions.corner(2);
-        ui.button("z-c1", ix, cy + 8, half, 18, "CORNER 1", Ui.Style.GHOST, inWorld, () -> GenActions.setCorner(1));
-        ui.button("z-c2", ix + half + 8, cy + 8, half, 18, "CORNER 2", Ui.Style.GHOST, inWorld, () -> GenActions.setCorner(2));
+        ui.button("z-c1", ix, cy + 8, half, 18, c1 == null ? "CORNER 1" : "CANCEL CORNER 1",
+                c1 == null ? Ui.Style.GHOST : Ui.Style.DANGER, inWorld, () -> GenActions.setCorner(1));
+        ui.button("z-c2", ix + half + 8, cy + 8, half, 18, "CORNER 2 = CREATE", Ui.Style.PRIMARY, inWorld && c1 != null,
+                () -> GenActions.setCorner(2));
         ui.text(c1 == null ? "not set" : GeneratorBot.fmt(c1), ix, cy + 30, c1 == null ? Draw.MUTED : Draw.ON);
-        ui.text(c2 == null ? "not set" : GeneratorBot.fmt(c2), ix + half + 8, cy + 30, c2 == null ? Draw.MUTED : Draw.ON);
+        ui.text(c1 == null ? "set corner 1 first" : "look at the opposite corner", ix + half + 8, cy + 30, Draw.MUTED);
 
         List<String> types = GenActions.pendingTypes();
         String filter = types.isEmpty() ? "ANY BLOCK" : types.size() + " type(s): " + String.join(", ", types);
         ui.text("Filter: " + ui.fit(filter, iw - 44), ix, cy + 44, types.isEmpty() ? Draw.MUTED : Draw.TEXT);
         ui.button("z-type", ix, cy + 58, half, 18, "ADD TYPE (LOOKED)", Ui.Style.GHOST, inWorld, () -> GenActions.addPendingType());
         ui.button("z-clr", ix + half + 8, cy + 58, half, 18, "CLEAR TYPES", Ui.Style.GHOST, !types.isEmpty(), GenActions::clearPendingTypes);
-        ui.button("z-create", ix, cy + 86, iw, 22, "CREATE ZONE", Ui.Style.SUCCESS, c1 != null && c2 != null, () -> {
-            GenActions.createZone(null);
-        });
-        cy += 126;
+        cy += 104;
 
         // --- lista stref ---
         int readyAll = inWorld ? Zones.readyTotal(dim) : 0;
@@ -72,14 +71,14 @@ public final class ZonesPanel extends GuiPanel {
         if (zones.isEmpty()) {
             ui.card(x, cy, cw, 36);
             ui.text("No zones in this dimension.", x + 10, cy + 8, Draw.MUTED);
-            ui.text("Use AUTO ZONE, or set two corners and CREATE ZONE.", x + 10, cy + 20, Draw.MUTED);
+            ui.text("Use AUTO ZONE, or mark two corners (2nd creates the zone).", x + 10, cy + 20, Draw.MUTED);
             cy += 44;
         } else {
             for (int i = 0; i < zones.size(); i++) {
                 GenData.Zone z = zones.get(i);
                 int ry = cy + i * ROW_H;
                 if (ry + ROW_H < y || ry > y + h) continue;
-                int ready = Zones.ready(z).size();
+                int ready = Zones.readyCount(z);
                 ui.rect(x, ry, cw - 6, ROW_H - 2, 4, Draw.CARD);
                 ui.rect(x + 6, ry + 7, 6, 6, 3, ready > 0 ? Draw.ON : Draw.OFF);
                 ui.text(ui.fit(z.name, 92), x + 18, ry + 6, Draw.TEXT);
@@ -96,7 +95,7 @@ public final class ZonesPanel extends GuiPanel {
         cy += 12;
         ui.text("You break blocks yourself; the bot walks within reach of the nearest ready one.", x + 2, cy, Draw.MUTED);
         cy += 12;
-        ui.text("Commands: /gen zone pos1 | pos2 | type | create | auto <r> | list | remove", x + 2, cy, Draw.MUTED);
+        ui.text("Commands: /gen zone pos1 | pos2 | type | auto <r> | list | remove", x + 2, cy, Draw.MUTED);
         cy += 14;
 
         contentH = cy - top + 6;

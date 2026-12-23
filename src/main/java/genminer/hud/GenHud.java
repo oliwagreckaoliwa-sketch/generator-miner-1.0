@@ -42,6 +42,10 @@ public final class GenHud {
         int pct = GenActions.toolPercent(c);
         out.add(new Line("Tool: " + (pct >= 0 ? pct + "%" : "NONE"),
                 pct < 0 ? Draw.MUTED : pct < 15 ? Draw.WARN : Draw.TEXT));
+        if (cfg.autoEat && c.player != null) {
+            int food = c.player.getHungerManager().getFoodLevel();
+            out.add(new Line("Food: " + food + "/20", food <= cfg.eatBelow ? Draw.WARN : Draw.TEXT));
+        }
         if (GeneratorBot.repairSuspended()) out.add(new Line("REPAIR SUSPENDED", Draw.WARN));
         return out;
     }

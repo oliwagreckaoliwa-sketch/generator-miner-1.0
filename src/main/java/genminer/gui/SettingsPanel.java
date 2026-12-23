@@ -27,7 +27,7 @@ public final class SettingsPanel extends GuiPanel {
 
         section(ui, "Movement", x + 2, cy);
         cy += 14;
-        int rows = 4;
+        int rows = 6;
         ui.card(x, cy, cw, rows * ROW + 12);
         int ry = cy + 8;
         stepD(ui, "reach", ix, ry, iw, "Stand within (blocks)", cfg.reach, 0.5, 1.5, 4.5, "%.1f", v -> cfg.reach = v);
@@ -38,6 +38,11 @@ public final class SettingsPanel extends GuiPanel {
         ry += ROW;
         stepI(ui, "timeout", ix, ry, iw, "Skip generator after (s)", cfg.waitTimeoutSec, 10, 5, 3600, " s",
                 v -> cfg.waitTimeoutSec = v);
+        ry += ROW;
+        tog(ui, "eat", ix, ry, iw, "Auto eat golden apple", cfg.autoEat, b -> cfg.autoEat = b);
+        ry += ROW;
+        stepI(ui, "eatb", ix, ry, iw, "Eat when food at or below", cfg.eatBelow, 1, 1, 19, "",
+                v -> cfg.eatBelow = v);
         cy += rows * ROW + 20;
 
         section(ui, "Display", x + 2, cy);

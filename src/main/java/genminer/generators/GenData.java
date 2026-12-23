@@ -122,6 +122,8 @@ public final class GenData {
         public boolean sprint = true;
         public boolean faceGenerator = false; // czy obracać kamerę w stronę generatora
         public boolean repairEnabled = true;
+        public boolean autoEat = true;         // zjedz złote jabłko gdy głód spadnie do progu
+        public int eatBelow = 2;               // próg głodu (punkty jedzenia, 20 = pełny)
 
         // wygląd i HUD
         public int accentIndex = 0;           // 0 = fiolet, 1 = niebieski
@@ -145,6 +147,7 @@ public final class GenData {
             minDurability = (int) clamp(minDurability, 0, 5000);
             menuDelayTicks = (int) clamp(menuDelayTicks, 0, 100);
             waitTimeoutSec = (int) clamp(waitTimeoutSec, 5, 3600);
+            eatBelow = (int) clamp(eatBelow, 1, 19);
             accentIndex = (int) clamp(accentIndex, 0, 1);
             notificationSeconds = clamp(notificationSeconds, 1.0, 8.0);
             highlightRange = (int) clamp(highlightRange, 8, 128);
