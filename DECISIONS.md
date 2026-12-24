@@ -14,3 +14,4 @@
 - 2026-12-23: Skan stref trzyma 1500 NAJBLIŻSZYCH oczom bloków (kopiec), a nie pierwsze w kolejności skanowania.
 - 2026-12-23: Auto eat używa interactItem (bez klikania w blok) + przytrzymanego klawisza użycia; jabłko z głównego ekwipunku wymieniane slotem paska i wymieniane z powrotem.
 - 2026-12-23: Drugi róg tworzy strefę natychmiast; róg 1 (lub ten sam blok jako róg 2) przy ustawionym rogu 1 = anulowanie.
+- 2026-12-24: Cofnięto do 3ad35d9 wszystko z 2026-12-23 poza auto eat (decyzja użytkownika). Wpisy z 2026-12-23 o histerezie, skanie najbliższych i rogach są nieaktualne.

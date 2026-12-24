@@ -7,7 +7,8 @@
   "key.genminer.remove_block": "Remove targeted generator",
   "key.genminer.set_anvil": "Set targeted block as anvil",
   "key.genminer.toggle_hud": "Show / hide HUD",
-  "key.genminer.zone_corner1": "Zone: corner 1 (press again = cancel)",
-  "key.genminer.zone_corner2": "Zone: corner 2 (creates the zone)",
+  "key.genminer.zone_corner1": "Zone: set corner 1 (targeted block)",
+  "key.genminer.zone_corner2": "Zone: set corner 2 (targeted block)",
+  "key.genminer.zone_create": "Zone: create from corners",
   "key.genminer.zone_auto": "Zone: auto zone around targeted block (radius 8)"
 }

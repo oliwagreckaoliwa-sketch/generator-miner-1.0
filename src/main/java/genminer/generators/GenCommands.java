@@ -37,6 +37,10 @@ public final class GenCommands {
                             GenActions.clearPendingTypes();
                             return 1;
                         })))
+                        .then(literal("create")
+                                .executes(c -> GenActions.createZone(null) != null ? 1 : 0)
+                                .then(argument("name", StringArgumentType.greedyString())
+                                        .executes(c -> GenActions.createZone(StringArgumentType.getString(c, "name")) != null ? 1 : 0)))
                         .then(literal("auto").then(argument("radius", IntegerArgumentType.integer(1, 24))
                                 .executes(c -> GenActions.autoZone(IntegerArgumentType.getInteger(c, "radius")) != null ? 1 : 0)))
                         .then(literal("list").executes(c -> zoneList()))
@@ -128,13 +132,13 @@ public final class GenCommands {
         MinecraftClient mc = mc();
         java.util.List<GenData.Zone> zs = GenData.zonesFor(GeneratorBot.dim(mc));
         if (zs.isEmpty()) {
-            GeneratorModule.say("Brak stref. Użyj /gen zone pos1, pos2 (drugi róg tworzy strefę) albo /gen zone auto <promień>.");
+            GeneratorModule.say("Brak stref. Użyj /gen zone pos1, pos2, create albo /gen zone auto <promień>.");
             return 1;
         }
         int i = 1;
         for (GenData.Zone z : zs) {
             GeneratorModule.say(i++ + ". " + z.name + " | " + z.dimsText() + " | " + z.typeLabel()
-                    + " | gotowe: " + Zones.readyCount(z));
+                    + " | gotowe: " + Zones.ready(z).size());
         }
         return 1;
     }

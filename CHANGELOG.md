@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-12-24
+- Na prośbę użytkownika cofnięto zmiany z 2026-12-23 (poprawka migotania, nowy skan stref, rogi tworzące strefę od razu, start tylko ze strefami) do stanu 3ad35d9.
+- Zostawiono auto eat (ustawienia, HUD, stan EATING).
+
 ## 2026-12-23
 - Naprawa migotania WAITING FOR YOU <-> WALKING: cel nawigacji z zapasem 0,6 bloku, histereza w AT_GEN, przełączanie na inny blok w zasięgu.
 - Wykrywanie bloków nad graczem/wyżej: skan stref zachowuje 1500 najbliższych oczom bloków (było 3000 pierwszych w kolejności x,y,z), dystans liczony od oczu, bot najpierw sprawdza bloki już w zasięgu.

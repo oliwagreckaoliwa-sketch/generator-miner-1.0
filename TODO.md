@@ -1,8 +1,8 @@
 # TODO
 
-- [ ] Test w grze: czy zniknęło migotanie WAITING FOR YOU <-> WALKING (jeśli nie: opisać kiedy występuje)
-- [ ] Test w grze: bloki nad graczem / wyżej - czy bot je łapie; auto eat (złote jabłko z paska i z ekwipunku)
-- [ ] Test stref w grze: AUTO ZONE, róg 1 -> róg 2 (tworzy od razu), róg 1 drugi raz (anuluje)
+- [ ] (cofnięte na prośbę 2026-12-24, do ewentualnego ponowienia) migotanie WAITING FOR YOU <-> WALKING, wykrywanie bloków nad graczem, rogi tworzące strefę od razu
+- [ ] Test w grze: auto eat (złote jabłko z paska i z ekwipunku)
+- [ ] Test stref w grze: AUTO ZONE, róg 1/2 + CREATE ZONE
 - [ ] Test w grze: otwarcie menu (G), HUD, obrysy, `/gen scan`, `/gen anvil`, `/gen start`
 - [ ] Dobrać słowo kluczowe / slot przycisku naprawy dla menu serwera (zakładka Auto Repair)
 - [ ] Sprawdzić chodzenie po prawdziwym terenie generatorów (schody, płoty, drzwi, woda)

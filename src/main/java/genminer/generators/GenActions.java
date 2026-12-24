@@ -111,48 +111,20 @@ public final class GenActions {
         return pendingTypes;
     }
 
-    /**
-     * Róg strefy na bloku pod celownikiem.
-     * Róg 1: ustawia pierwszy róg; gdy jest już ustawiony - ANULUJE zaznaczanie.
-     * Róg 2: od razu tworzy strefę (potrzebny róg 1); ten sam blok co róg 1 też anuluje.
-     */
+    /** Ustawia róg strefy (1 lub 2) na bloku pod celownikiem. */
     public static boolean setCorner(int n) {
-        if (mc().world == null) return false;
-        if (n == 1 && corner1 != null) {
-            cancelCorners();
-            return true;
-        }
         BlockPos p = looked();
-        if (p == null) return false;
+        if (p == null || mc().world == null) return false;
         String dim = GeneratorBot.dim(mc());
         if (n == 1) {
             corner1 = p;
             cornerDim1 = dim;
-            corner2 = null;
-            GeneratorModule.say("Róg 1: " + GeneratorBot.fmt(p) + ". Teraz wskaż róg 2 (strefa powstanie od razu). Róg 1 jeszcze raz = anuluj.");
-            return true;
+        } else {
+            corner2 = p;
+            cornerDim2 = dim;
         }
-        if (corner1 == null) {
-            GeneratorModule.say("Najpierw ustaw róg 1.");
-            return false;
-        }
-        if (p.equals(corner1)) {
-            cancelCorners();
-            return true;
-        }
-        if (!dim.equals(cornerDim1)) {
-            GeneratorModule.say("Róg 1 jest w innym wymiarze - anuluję zaznaczanie.");
-            cancelCorners();
-            return false;
-        }
-        return createZone(p, null) != null;
-    }
-
-    public static void cancelCorners() {
-        boolean had = corner1 != null;
-        corner1 = null;
-        corner2 = null;
-        if (had) GeneratorModule.say("Zaznaczanie rogów anulowane.");
+        GeneratorModule.say("Róg " + n + ": " + GeneratorBot.fmt(p));
+        return true;
     }
 
     public static boolean addPendingType() {
@@ -173,16 +145,24 @@ public final class GenActions {
         GeneratorModule.say("Filtr typów wyczyszczony (strefa przyjmie każdy blok).");
     }
 
-    /** Tworzy strefę z rogu 1 i podanego rogu 2 oraz filtra typów. */
-    private static GenData.Zone createZone(BlockPos second, String name) {
+    /** Tworzy strefę z dwóch rogów i filtra typów. */
+    public static GenData.Zone createZone(String name) {
+        if (corner1 == null || corner2 == null) {
+            GeneratorModule.say("Najpierw ustaw oba rogi (róg 1 i róg 2).");
+            return null;
+        }
+        if (!cornerDim1.equals(cornerDim2)) {
+            GeneratorModule.say("Rogi są w różnych wymiarach.");
+            return null;
+        }
         GenData.Zone z = new GenData.Zone();
         z.dim = cornerDim1;
         z.x1 = corner1.getX(); z.y1 = corner1.getY(); z.z1 = corner1.getZ();
-        z.x2 = second.getX(); z.y2 = second.getY(); z.z2 = second.getZ();
+        z.x2 = corner2.getX(); z.y2 = corner2.getY(); z.z2 = corner2.getZ();
         z.types = new ArrayList<>(pendingTypes);
         z.normalize();
         if (z.volume() > Zones.MAX_VOLUME) {
-            GeneratorModule.say("Strefa za duża (" + z.volume() + " bloków, limit " + Zones.MAX_VOLUME + "). Wskaż bliższy róg 2 albo anuluj (róg 1).");
+            GeneratorModule.say("Strefa za duża (" + z.volume() + " bloków, limit " + Zones.MAX_VOLUME + "). Zmniejsz ją.");
             return null;
         }
         z.name = name == null || name.isBlank() ? "Zone " + (GenData.get().zones.size() + 1) : name.trim();

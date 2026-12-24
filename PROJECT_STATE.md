@@ -18,11 +18,9 @@ naprawia narzędzie przy kowadle (klik w slot menu serwera). Osobny mod od AutoM
 - `genminer.hud` - HUD; `genminer.render.Highlights` - obrysy generatorów/kowadła/celu; `genminer.keybinds` - skróty; `genminer.notifications` - toasty.
 - Konfiguracja: `config/generator-miner.json`.
 
-## Zachowanie bota (2026-12-23)
-- Chodzenie: cel nawigacji ma zapas 0,6 bloku (ARRIVED = realny zasięg); w AT_GEN histereza (zasięg +1 blok, wyjście po ~12 tickach); jeśli inny gotowy blok jest w zasięgu (też nad głową), bot czeka przy nim zamiast iść.
-- Zones: na liście zostaje 1500 najbliższych oczom bloków (posortowane), liczba wszystkich gotowych osobno.
-- Auto eat: głód <= próg (domyślnie 2) -> stop chodzenia, złote jabłko (zwykłe, potem zaklęte; także z głównego ekwipunku przez wymianę slotu), potem wznowienie. Brak jabłek -> bot się zatrzymuje.
-- Rogi: róg 1 ustawia, róg 1 ponownie = anuluj; róg 2 od razu tworzy strefę.
+## Zachowanie bota (stan po cofnięciu 2026-12-24)
+- Kod bota, skanu stref i rogów wrócił do wersji 3ad35d9 (sprzed poprawek z 2026-12-23): bez histerezy/zapasu zasięgu, skan 3000 pierwszych bloków, róg 1/róg 2 + CREATE ZONE.
+- ZOSTAŁ tylko auto eat: głód <= próg (domyślnie 2) -> stop chodzenia, złote jabłko (z paska lub ekwipunku), wznowienie; brak jabłek -> bot się zatrzymuje. Ustawienia autoEat/eatBelow w Settings, linia Food w HUD.
 
 ## Weryfikacja
 - Jądro pathfindingu: 12 scenariuszy bez Minecrafta - OK.

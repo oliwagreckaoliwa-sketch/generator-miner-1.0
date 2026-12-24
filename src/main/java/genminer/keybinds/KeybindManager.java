@@ -23,6 +23,7 @@ public final class KeybindManager {
     public static KeyBinding toggleHud;
     public static KeyBinding zoneCorner1;
     public static KeyBinding zoneCorner2;
+    public static KeyBinding zoneCreate;
     public static KeyBinding zoneAuto;
 
     private KeybindManager() {}
@@ -40,6 +41,7 @@ public final class KeybindManager {
         toggleHud = reg("key.genminer.toggle_hud", GLFW.GLFW_KEY_UNKNOWN);
         zoneCorner1 = reg("key.genminer.zone_corner1", GLFW.GLFW_KEY_UNKNOWN);
         zoneCorner2 = reg("key.genminer.zone_corner2", GLFW.GLFW_KEY_UNKNOWN);
+        zoneCreate = reg("key.genminer.zone_create", GLFW.GLFW_KEY_UNKNOWN);
         zoneAuto = reg("key.genminer.zone_auto", GLFW.GLFW_KEY_UNKNOWN);
     }
 
@@ -53,6 +55,7 @@ public final class KeybindManager {
         while (setAnvil.wasPressed()) { if (free) GenActions.setAnvil(); }
         while (zoneCorner1.wasPressed()) { if (free) GenActions.setCorner(1); }
         while (zoneCorner2.wasPressed()) { if (free) GenActions.setCorner(2); }
+        while (zoneCreate.wasPressed()) { if (free) GenActions.createZone(null); }
         while (zoneAuto.wasPressed()) { if (free) GenActions.autoZone(8); }
         while (toggleHud.wasPressed()) {
             GenData.Store cfg = GenData.get();
