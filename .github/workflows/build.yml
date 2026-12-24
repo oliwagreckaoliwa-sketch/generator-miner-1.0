@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -37,3 +40,15 @@ jobs:
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
+
+      - name: Publish latest JAR as GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          JAR=$(ls build/libs/*.jar | grep -v -- '-sources' | head -1)
+          cp "$JAR" generator-miner-1.21.11.jar
+          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create latest generator-miner-1.21.11.jar --title "Generator Miner (latest build)" \
+            --notes "Automatyczny build z gałęzi main, commit ${GITHUB_SHA::7}. Wymaga Fabric Loader + Fabric API, Minecraft 1.21.11." --target "$GITHUB_SHA"
