@@ -1,0 +1,43 @@
+name: migrate-mappings
+
+on:
+  push:
+    branches: [port-migrate]
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.2.0
+      - name: Migrate Yarn -> Mojang mappings
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle migrateMappings --mappings "net.minecraft:mappings:1.21.11" --no-daemon 2>&1 | tee migrate.log || {
+            grep -E "error|What went wrong|Caused" migrate.log | head -30 | while IFS= read -r l; do echo "::error::${l}"; done
+            exit 1
+          }
+          ls remappedSrc | head
+      - name: Commit migrated sources to port-mojang
+        shell: bash
+        run: |
+          rm -rf src/main/java
+          mkdir -p src/main/java
+          cp -r remappedSrc/. src/main/java/ || cp -r remappedSrc/* src/main/java/
+          rm -rf remappedSrc migrate.log .github/workflows/migrate.yml
+          git config user.name "migrate-bot"
+          git config user.email "migrate-bot@users.noreply.github.com"
+          git checkout -b port-mojang
+          git add -A
+          git commit -m "Migrated sources to Mojang mappings (1.21.11)"
+          git push -f origin port-mojang
