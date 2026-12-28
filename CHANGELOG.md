@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-28 (lot elytrą)
+- Nowe: lot elytrą z fajerwerkami z ekwipunku do odległych celów (`ElytraFlight`). Włączany w Settings, na Dashboardzie (FLY) albo `/gen fly [true|false]`; domyślnie wyłączony.
+- Kiedy lata: cel dalej niż próg (`flyMinDistance`, domyślnie 48, `/gen set flydist <n>`) albo cel w innej strefie niż ta, w której stoisz (`flyBetweenZones`, `/gen set flyzones <true|false>`).
+- Fajerwerk (najpierw bez wybuchów) jest wybierany na pasku tylko na czas lotu (z ekwipunku przez wymianę slotu), potem przywracany jest poprzedni slot.
+- Start zwykłym skokiem + drugi skok w powietrzu; kamera obracana krok po kroku; fajerwerk odpalany gdy prędkość spada; bliżej niż 32 bloki tylko szybowanie, od 14 bloków lądowanie; unoszenie nosa przed terenem.
+- Wymaga: elytra założona na klatkę piersiową (sprawna) i fajerwerki w ekwipunku; inaczej lot jest wyłączany na 30 s z komunikatem. Przy przerwanym locie bot idzie pieszo.
+
 ## 2026-12-28 (gałąź mc-26.2 - port na Minecraft 26.2)
 - Osobna gałąź `mc-26.2`: Minecraft 26.2, Java 25, Fabric Loader 0.20.1, Fabric API 0.161.2+26.2, Loom 1.20.2 (wtyczka `net.fabricmc.fabric-loom`, bez mappingów, `implementation` zamiast `modImplementation`), Gradle 9.9.0.
 - Źródła zmigrowane z Yarn na nazwy Mojang narzędziem `migrateMappings` (CI), potem ręcznie dostosowane do API 26.2:

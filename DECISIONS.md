@@ -20,3 +20,5 @@
 
 - 2026-12-28: Port na 26.2 jako osobna gałąź `mc-26.2` (nie da się współdzielić źródeł: Yarn 1.21.11 vs nazwy Mojang 26.2). Poprawki z `main` trzeba przenosić ręcznie (cherry-pick z podmianą nazw).
 - 2026-12-28: Obrysy w świecie w 26.2 przez Gizmos (BEFORE_GIZMOS); przy błędzie rysowania obrysy same się wyłączają z komunikatem (nie crashują gry). Do sprawdzenia w grze.
+- 2026-12-28: Lot elytrą tylko do celów dalszych niż próg lub w innej strefie; domyślnie wyłączony. Nie zakładamy elytry z ekwipunku automatycznie (ryzyko podmiany napierśnika) - wymagamy założonej.
+- 2026-12-28: Podczas lotu auto eat jest wstrzymane (stan FLY nie jest w grupie przerywanej jedzeniem).

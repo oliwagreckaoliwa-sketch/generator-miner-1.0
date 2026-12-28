@@ -1,5 +1,8 @@
 # TODO
 
+- [ ] Test w grze: lot elytrą (start, kurs, fajerwerki, lądowanie, przywrócenie slotu, obrażenia przy lądowaniu)
+- [ ] Opcjonalnie: automatyczne zakładanie elytry, omijanie wysokiego terenu lepsze niż prosty raycast
+
 - [ ] 26.2: test w grze (menu, HUD, obrysy gizmos w świecie, chodzenie, kopanie, auto eat, komenda naprawy)
 - [ ] 26.2: przenosić poprawki z `main` na `mc-26.2` (osobne gałęzie)
 
