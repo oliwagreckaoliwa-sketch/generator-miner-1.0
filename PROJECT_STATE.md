@@ -18,6 +18,10 @@ naprawia narzędzie przy kowadle (klik w slot menu serwera). Osobny mod od AutoM
 - `genminer.hud` - HUD; `genminer.render.Highlights` - obrysy generatorów/kowadła/celu; `genminer.keybinds` - skróty; `genminer.notifications` - toasty.
 - Konfiguracja: `config/generator-miner.json`.
 
+## Wersje
+- `main` = Minecraft 1.21.11 (Yarn, Java 21), release `latest`.
+- `mc-26.2` = Minecraft 26.2 (nazwy Mojang, Java 25), release `latest-26.2`. Build OK, w grze NIESPRAWDZONE.
+
 ## Zachowanie bota (2026-12-28)
 - Chodzenie: cel nawigacji z zapasem 0,6 bloku, histereza w AT_GEN, przełączanie na inny blok w zasięgu; skan stref trzyma 1500 najbliższych oczom bloków.
 - Auto eat (toggle): głód <= próg (domyślnie 2) -> stop, złote jabłko, wznowienie; brak jabłek -> stop bota.

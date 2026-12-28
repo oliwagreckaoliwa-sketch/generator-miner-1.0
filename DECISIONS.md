@@ -17,3 +17,6 @@
 - 2026-12-28: Użytkownik kazał wrócić do nowej wersji (z 12-23); wpisy z 12-24 o cofnięciu są nieaktualne.
 - 2026-12-28: Naprawa komendą ma pierwszeństwo przed kowadłem, gdy pole komendy jest niepuste; kowadło nie jest wtedy wymagane.
 - 2026-12-28: Auto dig = partia do N (domyślnie 3) najbliższych widocznych bloków w zasięgu, kopanych po kolei zwykłym kopaniem (updateBlockBreakingProgress); domyślnie wyłączony.
+
+- 2026-12-28: Port na 26.2 jako osobna gałąź `mc-26.2` (nie da się współdzielić źródeł: Yarn 1.21.11 vs nazwy Mojang 26.2). Poprawki z `main` trzeba przenosić ręcznie (cherry-pick z podmianą nazw).
+- 2026-12-28: Obrysy w świecie w 26.2 przez Gizmos (BEFORE_GIZMOS); przy błędzie rysowania obrysy same się wyłączają z komunikatem (nie crashują gry). Do sprawdzenia w grze.

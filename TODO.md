@@ -1,5 +1,8 @@
 # TODO
 
+- [ ] 26.2: test w grze (menu, HUD, obrysy gizmos w świecie, chodzenie, kopanie, auto eat, komenda naprawy)
+- [ ] 26.2: przenosić poprawki z `main` na `mc-26.2` (osobne gałęzie)
+
 - [ ] Test w grze: auto dig (czy kopie po 3, czy zasięg/celowanie są poprawne, czy serwer akceptuje)
 - [ ] Test w grze: komenda naprawy (czy serwer odpowiada menu czy naprawia od razu)
 

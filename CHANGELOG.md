@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 2026-12-28 (gałąź mc-26.2 - port na Minecraft 26.2)
+- Osobna gałąź `mc-26.2`: Minecraft 26.2, Java 25, Fabric Loader 0.20.1, Fabric API 0.161.2+26.2, Loom 1.20.2 (wtyczka `net.fabricmc.fabric-loom`, bez mappingów, `implementation` zamiast `modImplementation`), Gradle 9.9.0.
+- Źródła zmigrowane z Yarn na nazwy Mojang narzędziem `migrateMappings` (CI), potem ręcznie dostosowane do API 26.2:
+  GuiGraphics -> GuiGraphicsExtractor (`text`, `extractRenderState`), `Minecraft.gui.screen()/setScreen`, ClickType -> ContainerInput,
+  ClientCommandManager -> ClientCommands, KeyBindingHelper -> KeyMappingHelper, HudRenderCallback -> HudElementRegistry,
+  obrysy w świecie przez Gizmos + `LevelRenderEvents.BEFORE_GIZMOS` (stare WorldRenderEvents/ShapeRenderer nie istnieją), `sendSystemMessage`.
+- Release z gałęzi: tag `latest-26.2` (jar `generator-miner-26.2.jar`). Gałąź `main` nadal 1.21.11 (tag `latest`).
+
 ## 2026-12-28
 - Przywrócono zmiany z 2026-12-23 (anulowano cofnięcie z 12-24): poprawka migotania, skan najbliższych bloków, drugi róg tworzy strefę, start samymi strefami, auto eat.
 - Auto eat i auto dig jako przełączniki: Settings, przyciski na Dashboardzie, komendy `/gen eat [true|false]`, `/gen dig [true|false]`, skróty (bez przypisania).
