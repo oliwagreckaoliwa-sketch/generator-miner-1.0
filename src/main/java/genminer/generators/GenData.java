@@ -122,6 +122,9 @@ public final class GenData {
         public boolean faceGenerator = false; // czy obracać kamerę w stronę generatora
         public boolean repairEnabled = true;
         public String repairCommand = "";     // komenda serwera naprawiająca (np. /repair); pusta = kowadło
+        public boolean autoFly = false;       // lot elytrą z fajerwerkami do odległych generatorów
+        public int flyMinDistance = 48;       // lataj gdy cel dalej niż tyle bloków
+        public boolean flyBetweenZones = true; // lataj też między strefami (cel w innej strefie niż stoisz)
         public boolean autoDig = false;       // bot sam kopie gotowe bloki
         public int digBatch = 3;              // ile bloków kopie w jednej partii
         public boolean autoEat = true;         // zjedz złote jabłko gdy głód spadnie do progu
@@ -151,6 +154,7 @@ public final class GenData {
             waitTimeoutSec = (int) clamp(waitTimeoutSec, 5, 3600);
             eatBelow = (int) clamp(eatBelow, 1, 19);
             digBatch = (int) clamp(digBatch, 1, 9);
+            flyMinDistance = (int) clamp(flyMinDistance, 10, 400);
             if (repairCommand == null) repairCommand = "";
             accentIndex = (int) clamp(accentIndex, 0, 1);
             notificationSeconds = clamp(notificationSeconds, 1.0, 8.0);

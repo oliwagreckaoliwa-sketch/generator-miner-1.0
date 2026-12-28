@@ -44,15 +44,20 @@ public final class DashboardPanel extends GuiPanel {
                     }
                 });
         cy += 40;
-        int tw = (cw - 8) / 2;
-        ui.button("dash-eat", x, cy, tw, 18, "AUTO EAT: " + (cfg.autoEat ? "ON" : "OFF"),
+        int tw = (cw - 16) / 3;
+        ui.button("dash-eat", x, cy, tw, 18, "EAT: " + (cfg.autoEat ? "ON" : "OFF"),
                 cfg.autoEat ? Ui.Style.SUCCESS : Ui.Style.GHOST, true, () -> {
                     cfg.autoEat = !cfg.autoEat;
                     GenData.markDirty();
                 });
-        ui.button("dash-dig", x + tw + 8, cy, tw, 18, "AUTO DIG: " + (cfg.autoDig ? "ON" : "OFF"),
+        ui.button("dash-dig", x + tw + 8, cy, tw, 18, "DIG: " + (cfg.autoDig ? "ON" : "OFF"),
                 cfg.autoDig ? Ui.Style.SUCCESS : Ui.Style.GHOST, true, () -> {
                     cfg.autoDig = !cfg.autoDig;
+                    GenData.markDirty();
+                });
+        ui.button("dash-fly", x + (tw + 8) * 2, cy, tw, 18, "FLY: " + (cfg.autoFly ? "ON" : "OFF"),
+                cfg.autoFly ? Ui.Style.SUCCESS : Ui.Style.GHOST, true, () -> {
+                    cfg.autoFly = !cfg.autoFly;
                     GenData.markDirty();
                 });
         cy += 26;
