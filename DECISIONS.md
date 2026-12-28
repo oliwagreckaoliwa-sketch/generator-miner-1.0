@@ -17,3 +17,5 @@
 - 2026-12-28: Użytkownik kazał wrócić do nowej wersji (z 12-23); wpisy z 12-24 o cofnięciu są nieaktualne.
 - 2026-12-28: Naprawa komendą ma pierwszeństwo przed kowadłem, gdy pole komendy jest niepuste; kowadło nie jest wtedy wymagane.
 - 2026-12-28: Auto dig = partia do N (domyślnie 3) najbliższych widocznych bloków w zasięgu, kopanych po kolei zwykłym kopaniem (updateBlockBreakingProgress); domyślnie wyłączony.
+- 2026-12-28: Lot elytrą tylko do celów dalszych niż próg lub w innej strefie; domyślnie wyłączony. Nie zakładamy elytry z ekwipunku automatycznie (ryzyko podmiany napierśnika) - wymagamy założonej.
+- 2026-12-28: Podczas lotu auto eat jest wstrzymane (stan FLY nie jest w grupie przerywanej jedzeniem).

@@ -1,5 +1,8 @@
 # TODO
 
+- [ ] Test w grze: lot elytrą (start, kurs, fajerwerki, lądowanie, przywrócenie slotu, obrażenia przy lądowaniu)
+- [ ] Opcjonalnie: automatyczne zakładanie elytry, omijanie wysokiego terenu lepsze niż prosty raycast
+
 - [ ] Test w grze: auto dig (czy kopie po 3, czy zasięg/celowanie są poprawne, czy serwer akceptuje)
 - [ ] Test w grze: komenda naprawy (czy serwer odpowiada menu czy naprawia od razu)
 

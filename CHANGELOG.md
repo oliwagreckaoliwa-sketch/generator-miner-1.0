@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-28 (lot elytrą)
+- Nowe: lot elytrą z fajerwerkami z ekwipunku do odległych celów (`ElytraFlight`). Włączany w Settings, na Dashboardzie (FLY) albo `/gen fly [true|false]`; domyślnie wyłączony.
+- Kiedy lata: cel dalej niż próg (`flyMinDistance`, domyślnie 48, `/gen set flydist <n>`) albo cel w innej strefie niż ta, w której stoisz (`flyBetweenZones`, `/gen set flyzones <true|false>`).
+- Fajerwerk (najpierw bez wybuchów) jest wybierany na pasku tylko na czas lotu (z ekwipunku przez wymianę slotu), potem przywracany jest poprzedni slot.
+- Start zwykłym skokiem + drugi skok w powietrzu; kamera obracana krok po kroku; fajerwerk odpalany gdy prędkość spada; bliżej niż 32 bloki tylko szybowanie, od 14 bloków lądowanie; unoszenie nosa przed terenem.
+- Wymaga: elytra założona na klatkę piersiową (sprawna) i fajerwerki w ekwipunku; inaczej lot jest wyłączany na 30 s z komunikatem. Przy przerwanym locie bot idzie pieszo.
+
 ## 2026-12-28
 - Przywrócono zmiany z 2026-12-23 (anulowano cofnięcie z 12-24): poprawka migotania, skan najbliższych bloków, drugi róg tworzy strefę, start samymi strefami, auto eat.
 - Auto eat i auto dig jako przełączniki: Settings, przyciski na Dashboardzie, komendy `/gen eat [true|false]`, `/gen dig [true|false]`, skróty (bez przypisania).
