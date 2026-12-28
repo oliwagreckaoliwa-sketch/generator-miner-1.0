@@ -1,0 +1,52 @@
+name: inspect-api
+
+on:
+  push:
+    paths: ['tools/inspect.txt']
+
+permissions:
+  contents: write
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.9.0
+      - name: Resolve jars
+        shell: bash
+        run: |
+          gradle compileJava --no-daemon > /dev/null 2>&1 || true
+          find ~/.gradle -name '*.jar' -size +4M 2>/dev/null | grep -Ei 'minecraft|fabric-api|fabric-.*-v|client' > jars.txt || true
+          find ~/.gradle -name 'fabric-*.jar' 2>/dev/null >> jars.txt || true
+          sort -u jars.txt -o jars.txt
+      - name: Run queries
+        shell: bash
+        run: |
+          CP=$(paste -sd: jars.txt)
+          : > out.txt
+          echo "== jars" >> out.txt; cat jars.txt >> out.txt
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            case "$line" in
+              grep\ *) pat="${line#grep }"; echo "== grep $pat" >> out.txt
+                       for j in $(cat jars.txt); do unzip -Z1 "$j" 2>/dev/null | grep -E "$pat" | sed "s#^#[$(basename $j)] #" >> out.txt; done ;;
+              javap\ *) c="${line#javap }"; echo "== javap $c" >> out.txt; javap -cp "$CP" $c >> out.txt 2>&1 ;;
+              *) ;;
+            esac
+          done < tools/inspect.txt
+      - name: Publish results
+        shell: bash
+        run: |
+          mkdir -p /tmp/o && cp out.txt /tmp/o/out.txt && cd /tmp/o
+          git init -q && git checkout -q -b inspect-out
+          git config user.name bot && git config user.email bot@users.noreply.github.com
+          git add out.txt && git commit -q -m "inspect results"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git push -f origin inspect-out

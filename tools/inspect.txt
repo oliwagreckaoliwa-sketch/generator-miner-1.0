@@ -1,0 +1,7 @@
+grep GuiGraphics
+grep /ClickType|ContainerInput
+grep client/command/v2/
+grep client/rendering/v1/(Hud|world)
+grep rendering/v1/.*(HudElement|WorldRender)
+grep client/keymapping|KeyBindingHelper
+javap net.minecraft.client.Minecraft
