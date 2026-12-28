@@ -223,7 +223,7 @@ public final class ElytraFlight {
         HitResult r = mc.world.raycast(new RaycastContext(eye, eye.add(dir.multiply(20.0)), RaycastContext.ShapeType.COLLIDER,
                 RaycastContext.FluidHandling.NONE, p));
         if (r.getType() == HitResult.Type.MISS) return pitch;
-        double d = r.getLocation().distanceTo(eye);
+        double d = r.getPos().distanceTo(eye);
         float lift = (float) MathHelper.clamp((20.0 - d) * 2.5, 10.0, 50.0);
         return Math.max(-70f, Math.min(pitch, -lift + 0f));
     }
