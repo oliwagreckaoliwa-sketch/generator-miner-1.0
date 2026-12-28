@@ -29,6 +29,7 @@ jobs:
       - name: Run queries
         shell: bash
         run: |
+          set +e
           CP=$(paste -sd: jars.txt)
           : > out.txt
           echo "== jars" >> out.txt; cat jars.txt >> out.txt
