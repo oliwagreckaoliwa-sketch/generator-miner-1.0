@@ -1,26 +1,26 @@
 package genminer.generators;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 /** Akcje wspólne dla komend /gen, skrótów klawiszowych i menu. */
 public final class GenActions {
     private GenActions() {}
 
-    private static MinecraftClient mc() {
-        return MinecraftClient.getInstance();
+    private static Minecraft mc() {
+        return Minecraft.getInstance();
     }
 
     /** Blok pod celownikiem albo null (z komunikatem). */
     public static BlockPos looked() {
-        HitResult h = mc().crosshairTarget;
+        HitResult h = mc().hitResult;
         if (h instanceof BlockHitResult b && h.getType() == HitResult.Type.BLOCK) return b.getBlockPos();
         GeneratorModule.say("Patrz na blok (celownik na bloku w zasięgu).");
         return null;
@@ -28,14 +28,14 @@ public final class GenActions {
 
     public static boolean add() {
         BlockPos p = looked();
-        if (p == null || mc().world == null) return false;
-        Block b = mc().world.getBlockState(p).getBlock();
+        if (p == null || mc().level == null) return false;
+        Block b = mc().level.getBlockState(p).getBlock();
         String dim = GeneratorBot.dim(mc());
         if (!GenData.add(dim, p, b)) {
             GeneratorModule.say("Ten blok już jest zaznaczony.");
             return false;
         }
-        saveMsg("Dodano generator " + GeneratorBot.fmt(p) + " (" + Registries.BLOCK.getId(b) + "). Razem: "
+        saveMsg("Dodano generator " + GeneratorBot.fmt(p) + " (" + BuiltInRegistries.BLOCK.getKey(b) + "). Razem: "
                 + GenData.forDim(dim).size());
         return true;
     }
@@ -60,25 +60,25 @@ public final class GenActions {
     public static int scan(int r) {
         BlockPos looked = looked();
         if (looked == null) return 0;
-        MinecraftClient mc = mc();
-        BlockState ref = mc.world.getBlockState(looked);
+        Minecraft mc = mc();
+        BlockState ref = mc.level.getBlockState(looked);
         Block block = ref.getBlock();
         String dim = GeneratorBot.dim(mc);
-        BlockPos c = mc.player.getBlockPos();
-        BlockPos.Mutable m = new BlockPos.Mutable();
+        BlockPos c = mc.player.blockPosition();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int added = 0;
         outer:
         for (int x = -r; x <= r; x++) {
             for (int y = -r; y <= r; y++) {
                 for (int z = -r; z <= r; z++) {
                     m.set(c.getX() + x, c.getY() + y, c.getZ() + z);
-                    if (!mc.world.getBlockState(m).isOf(block)) continue;
-                    if (GenData.add(dim, m.toImmutable(), block)) added++;
+                    if (!mc.level.getBlockState(m).is(block)) continue;
+                    if (GenData.add(dim, m.immutable(), block)) added++;
                     if (added >= 1000) break outer;
                 }
             }
         }
-        saveMsg("Zaznaczono " + added + " bloków typu " + Registries.BLOCK.getId(block)
+        saveMsg("Zaznaczono " + added + " bloków typu " + BuiltInRegistries.BLOCK.getKey(block)
                 + (added >= 1000 ? " (limit 1000)" : "") + ". Uwaga: jeśli to zwykły kamień, usuń nadmiar przez /gen clear.");
         return added;
     }
@@ -117,7 +117,7 @@ public final class GenActions {
      * Róg 2: od razu tworzy strefę (potrzebny róg 1); ten sam blok co róg 1 też anuluje.
      */
     public static boolean setCorner(int n) {
-        if (mc().world == null) return false;
+        if (mc().level == null) return false;
         if (n == 1 && corner1 != null) {
             cancelCorners();
             return true;
@@ -157,8 +157,8 @@ public final class GenActions {
 
     public static boolean addPendingType() {
         BlockPos p = looked();
-        if (p == null || mc().world == null) return false;
-        String id = Registries.BLOCK.getId(mc().world.getBlockState(p).getBlock()).toString();
+        if (p == null || mc().level == null) return false;
+        String id = BuiltInRegistries.BLOCK.getKey(mc().level.getBlockState(p).getBlock()).toString();
         if (pendingTypes.contains(id)) {
             GeneratorModule.say("Ten typ już jest na liście: " + id);
             return false;
@@ -200,10 +200,10 @@ public final class GenActions {
      */
     public static GenData.Zone autoZone(int r) {
         BlockPos center = looked();
-        if (center == null || mc().world == null) return null;
-        MinecraftClient mc = mc();
-        Block block = mc.world.getBlockState(center).getBlock();
-        BlockPos.Mutable m = new BlockPos.Mutable();
+        if (center == null || mc().level == null) return null;
+        Minecraft mc = mc();
+        Block block = mc.level.getBlockState(center).getBlock();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         int found = 0;
@@ -211,7 +211,7 @@ public final class GenActions {
             for (int y = -r; y <= r; y++) {
                 for (int z = -r; z <= r; z++) {
                     m.set(center.getX() + x, center.getY() + y, center.getZ() + z);
-                    if (!mc.world.getBlockState(m).isOf(block)) continue;
+                    if (!mc.level.getBlockState(m).is(block)) continue;
                     found++;
                     minX = Math.min(minX, m.getX()); maxX = Math.max(maxX, m.getX());
                     minY = Math.min(minY, m.getY()); maxY = Math.max(maxY, m.getY());
@@ -224,7 +224,7 @@ public final class GenActions {
         z.dim = GeneratorBot.dim(mc);
         z.x1 = minX; z.y1 = minY; z.z1 = minZ;
         z.x2 = maxX; z.y2 = maxY; z.z2 = maxZ;
-        z.types = new ArrayList<>(List.of(Registries.BLOCK.getId(block).toString()));
+        z.types = new ArrayList<>(List.of(BuiltInRegistries.BLOCK.getKey(block).toString()));
         z.normalize();
         if (z.volume() > Zones.MAX_VOLUME) {
             GeneratorModule.say("Wyszła za duża strefa (" + z.volume() + " bloków). Zmniejsz promień.");
@@ -247,7 +247,7 @@ public final class GenActions {
     /** Usuwa strefę, w której leży blok pod celownikiem. */
     public static boolean removeZoneAtLooked() {
         BlockPos p = looked();
-        if (p == null || mc().world == null) return false;
+        if (p == null || mc().level == null) return false;
         String dim = GeneratorBot.dim(mc());
         for (GenData.Zone z : GenData.zonesFor(dim)) {
             if (z.contains(p)) return removeZone(z);
@@ -268,11 +268,11 @@ public final class GenActions {
     }
 
     /** Wytrzymałość przedmiotu w ręce w procentach albo -1, gdy brak narzędzia z wytrzymałością. */
-    public static int toolPercent(MinecraftClient mc) {
+    public static int toolPercent(Minecraft mc) {
         if (mc.player == null) return -1;
-        var s = mc.player.getMainHandStack();
-        if (s.isEmpty() || !s.isDamageable()) return -1;
+        var s = mc.player.getMainHandItem();
+        if (s.isEmpty() || !s.isDamageableItem()) return -1;
         int max = s.getMaxDamage();
-        return max <= 0 ? -1 : Math.max(0, (max - s.getDamage()) * 100 / max);
+        return max <= 0 ? -1 : Math.max(0, (max - s.getDamageValue()) * 100 / max);
     }
 }

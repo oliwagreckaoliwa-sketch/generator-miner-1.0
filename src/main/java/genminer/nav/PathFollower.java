@@ -2,10 +2,10 @@ package genminer.nav;
 
 import java.util.List;
 import java.util.Random;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Prowadzi gracza po trasie zwykłymi klawiszami (W, sprint, skok, A/D przy odblokowywaniu).
@@ -15,8 +15,8 @@ import net.minecraft.util.math.Vec3d;
 public final class PathFollower {
     private List<PathNode> nodes = List.of();
     private int idx;
-    private Vec3d prev = Vec3d.ZERO;
-    private Vec3d lastCheck = Vec3d.ZERO;
+    private Vec3 prev = Vec3.ZERO;
+    private Vec3 lastCheck = Vec3.ZERO;
     private int age;
     private int stuck;
     private int recover;
@@ -25,7 +25,7 @@ public final class PathFollower {
     private boolean keysDown;
     private final Random rnd = new Random();
 
-    public void set(List<PathNode> path, Vec3d from) {
+    public void set(List<PathNode> path, Vec3 from) {
         nodes = path;
         idx = 0;
         prev = from;
@@ -50,14 +50,14 @@ public final class PathFollower {
         return replan;
     }
 
-    public void tick(MinecraftClient mc, boolean sprintAllowed, double yawSpeed) {
-        ClientPlayerEntity p = mc.player;
-        if (p == null || mc.world == null || done()) {
+    public void tick(Minecraft mc, boolean sprintAllowed, double yawSpeed) {
+        LocalPlayer p = mc.player;
+        if (p == null || mc.level == null || done()) {
             release(mc);
             return;
         }
         age++;
-        Vec3d pos = new Vec3d(p.getX(), p.getY(), p.getZ());
+        Vec3 pos = new Vec3(p.getX(), p.getY(), p.getZ());
 
         advance(pos);
         if (done()) {
@@ -80,10 +80,10 @@ public final class PathFollower {
         // obrót
         double remaining = 0.0;
         if (h > 0.06) {
-            float want = (float) (MathHelper.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
-            float diff = MathHelper.wrapDegrees(want - p.getYaw());
-            float step = MathHelper.clamp(diff, (float) -yawSpeed, (float) yawSpeed);
-            p.setYaw(p.getYaw() + step);
+            float want = (float) (Mth.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
+            float diff = Mth.wrapDegrees(want - p.getYRot());
+            float step = Mth.clamp(diff, (float) -yawSpeed, (float) yawSpeed);
+            p.setYRot(p.getYRot() + step);
             remaining = Math.abs(diff) - Math.abs(step);
         }
 
@@ -91,13 +91,13 @@ public final class PathFollower {
         boolean climbingDown = m == Move.CLIMB && dy < -0.3;
         boolean forward = remaining < 60.0 && !climbingDown;
         boolean sprint = sprintAllowed && forward && remaining < 20.0 && h > 1.2
-                && m != Move.CLIMB && m != Move.SWIM && !p.isTouchingWater() && !sharpTurn(pos, node);
+                && m != Move.CLIMB && m != Move.SWIM && !p.isInWater() && !sharpTurn(pos, node);
         boolean jump = false;
 
-        boolean ground = p.isOnGround();
+        boolean ground = p.onGround();
         if (m == Move.CLIMB) {
             jump = dy > 0.3;
-        } else if (p.isTouchingWater()) {
+        } else if (p.isInWater()) {
             jump = dy > -1.0;
         } else if (ground) {
             if (dy > 0.6 && h < 1.5) jump = true;
@@ -127,15 +127,15 @@ public final class PathFollower {
             right = strafe > 0;
         }
 
-        mc.options.forwardKey.setPressed(forward);
-        mc.options.sprintKey.setPressed(sprint);
-        mc.options.jumpKey.setPressed(jump);
-        mc.options.leftKey.setPressed(left);
-        mc.options.rightKey.setPressed(right);
+        mc.options.keyUp.setDown(forward);
+        mc.options.keySprint.setDown(sprint);
+        mc.options.keyJump.setDown(jump);
+        mc.options.keyLeft.setDown(left);
+        mc.options.keyRight.setDown(right);
         keysDown = true;
     }
 
-    private void advance(Vec3d pos) {
+    private void advance(Vec3 pos) {
         while (idx < nodes.size()) {
             PathNode n = nodes.get(idx);
             double cx = n.x() + 0.5, cz = n.z() + 0.5;
@@ -155,36 +155,36 @@ public final class PathFollower {
                 }
             }
             if (!reached) break;
-            prev = new Vec3d(cx, n.y(), cz);
+            prev = new Vec3(cx, n.y(), cz);
             idx++;
             stuck = 0;
         }
     }
 
-    private boolean offPath(Vec3d pos, PathNode node) {
+    private boolean offPath(Vec3 pos, PathNode node) {
         double ax = prev.x, az = prev.z;
         double bx = node.x() + 0.5, bz = node.z() + 0.5;
         double vx = bx - ax, vz = bz - az;
         double len2 = vx * vx + vz * vz;
-        double t = len2 < 1e-6 ? 0.0 : MathHelper.clamp(((pos.x - ax) * vx + (pos.z - az) * vz) / len2, 0.0, 1.0);
+        double t = len2 < 1e-6 ? 0.0 : Mth.clamp(((pos.x - ax) * vx + (pos.z - az) * vz) / len2, 0.0, 1.0);
         double qx = ax + vx * t, qz = az + vz * t;
         return Math.hypot(pos.x - qx, pos.z - qz) > 3.5;
     }
 
-    private boolean sharpTurn(Vec3d pos, PathNode node) {
+    private boolean sharpTurn(Vec3 pos, PathNode node) {
         if (idx + 1 >= nodes.size()) return false;
         PathNode nx = nodes.get(idx + 1);
         double h = Math.hypot(node.x() + 0.5 - pos.x, node.z() + 0.5 - pos.z);
         if (h > 2.5) return false;
         double a1 = Math.atan2(node.z() + 0.5 - pos.z, node.x() + 0.5 - pos.x);
         double a2 = Math.atan2(nx.z() - node.z(), nx.x() - node.x());
-        double d = Math.abs(MathHelper.wrapDegrees((float) Math.toDegrees(a2 - a1)));
+        double d = Math.abs(Mth.wrapDegrees((float) Math.toDegrees(a2 - a1)));
         return d > 60.0;
     }
 
     /** Sprawdza kilka najbliższych węzłów - czy teren nie zmienił się (ktoś postawił/zniszczył blok). */
-    private boolean terrainChanged(MinecraftClient mc, ClientPlayerEntity p) {
-        NavWorld w = McSource.navWorld(mc.world);
+    private boolean terrainChanged(Minecraft mc, LocalPlayer p) {
+        NavWorld w = McSource.navWorld(mc.level);
         int end = Math.min(nodes.size(), idx + 3);
         for (int i = idx; i < end; i++) {
             PathNode n = nodes.get(i);
@@ -193,13 +193,13 @@ public final class PathFollower {
         return false;
     }
 
-    public void release(MinecraftClient mc) {
+    public void release(Minecraft mc) {
         if (!keysDown) return;
-        mc.options.forwardKey.setPressed(false);
-        mc.options.sprintKey.setPressed(false);
-        mc.options.jumpKey.setPressed(false);
-        mc.options.leftKey.setPressed(false);
-        mc.options.rightKey.setPressed(false);
+        mc.options.keyUp.setDown(false);
+        mc.options.keySprint.setDown(false);
+        mc.options.keyJump.setDown(false);
+        mc.options.keyLeft.setDown(false);
+        mc.options.keyRight.setDown(false);
         keysDown = false;
     }
 }

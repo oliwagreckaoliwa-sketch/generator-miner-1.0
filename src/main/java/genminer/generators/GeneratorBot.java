@@ -2,33 +2,32 @@ package genminer.generators;
 
 import genminer.nav.GoalReach;
 import genminer.nav.Navigator;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.LoreComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Maszyna stanów: chodzi do gotowych (zregenerowanych) generatorów, czeka aż gracz je zniszczy,
@@ -80,8 +79,8 @@ public final class GeneratorBot {
     }
 
     /** Wymusza jednorazową naprawę (bot musi działać i kowadło musi być ustawione). */
-    public static boolean requestRepair(MinecraftClient mc) {
-        if (!isRunning() || mc.world == null) return false;
+    public static boolean requestRepair(Minecraft mc) {
+        if (!isRunning() || mc.level == null) return false;
         if (!hasRepairCommand() && !GenData.hasAnvil(dim(mc))) return false;
         repairSuspended = false;
         repairFailures = 0;
@@ -90,8 +89,8 @@ public final class GeneratorBot {
     }
 
     /** Liczba gotowych bloków: zaznaczone pojedynczo + bloki w strefach. */
-    public static int readyCount(MinecraftClient mc) {
-        if (mc.world == null) return 0;
+    public static int readyCount(Minecraft mc) {
+        if (mc.level == null) return 0;
         String dim = dim(mc);
         int n = Zones.readyTotal(dim);
         for (GenData.Entry e : GenData.forDim(dim)) if (isReady(mc, e)) n++;
@@ -136,8 +135,8 @@ public final class GeneratorBot {
 
     // ------------------------------------------------------------------ start / stop
 
-    public static void start(MinecraftClient mc) {
-        if (mc.player == null || mc.world == null) return;
+    public static void start(Minecraft mc) {
+        if (mc.player == null || mc.level == null) return;
         String dim = dim(mc);
         if (GenData.forDim(dim).isEmpty() && GenData.zonesFor(dim).isEmpty()) {
             GeneratorModule.say("Brak zaznaczonych generatorów ani stref w tym wymiarze. Użyj /gen zone auto <promień>, /gen add lub /gen scan.");
@@ -158,7 +157,7 @@ public final class GeneratorBot {
                 + ", kowadło: " + (GenData.hasAnvil(dim) ? "ustawione" : "NIE ustawione (/gen anvil)"));
     }
 
-    public static void stop(MinecraftClient mc, String msg) {
+    public static void stop(Minecraft mc, String msg) {
         if (state == State.OFF) return;
         nav.stop(mc);
         if (state == State.EAT) finishEat(mc);
@@ -167,17 +166,17 @@ public final class GeneratorBot {
         if (msg != null) GeneratorModule.say(msg);
     }
 
-    public static void toggle(MinecraftClient mc) {
+    public static void toggle(Minecraft mc) {
         if (isRunning()) stop(mc, "Stop.");
         else start(mc);
     }
 
     // ------------------------------------------------------------------ tick
 
-    public static void tick(MinecraftClient mc) {
+    public static void tick(Minecraft mc) {
         if (state == State.OFF) return;
-        ClientPlayerEntity p = mc.player;
-        ClientWorld w = mc.world;
+        LocalPlayer p = mc.player;
+        ClientLevel w = mc.level;
         if (p == null || w == null) {
             state = State.OFF;
             return;
@@ -185,9 +184,9 @@ public final class GeneratorBot {
 
         boolean menuState = state == State.OPEN_MENU || state == State.CLICK_REPAIR
                 || state == State.CLOSE_MENU || state == State.VERIFY || state == State.WAIT_CMD;
-        if (mc.currentScreen != null && !menuState) {
+        if (mc.screen != null && !menuState) {
             nav.release(mc);
-            mc.options.useKey.setPressed(false);
+            mc.options.keyUse.setDown(false);
             return;
         }
 
@@ -222,7 +221,7 @@ public final class GeneratorBot {
 
     // ------------------------------------------------------------------ stany generatorów
 
-    private static void idle(MinecraftClient mc) {
+    private static void idle(Minecraft mc) {
         if (needsRepair(mc)) {
             startAnvil(mc);
             return;
@@ -244,13 +243,13 @@ public final class GeneratorBot {
     }
 
     private static void setReachGoal(BlockPos pos) {
-        BlockPos key = pos.toImmutable();
+        BlockPos key = pos.immutable();
         // cel nawigacji z zapasem 0,6 bloku, żeby "doszedłem" zawsze oznaczało realny zasięg (bez migotania)
         double reach = Math.max(1.0, GenData.get().reach - 0.6);
         nav.setGoal(key, () -> new GoalReach(key, reach));
     }
 
-    private static void walkGen(MinecraftClient mc) {
+    private static void walkGen(Minecraft mc) {
         if (targetEntry == null || !isReady(mc, targetEntry)) {
             nav.stop(mc);
             state = State.IDLE;
@@ -300,7 +299,7 @@ public final class GeneratorBot {
         arriveMisses = 0;
     }
 
-    private static void atGen(MinecraftClient mc) {
+    private static void atGen(Minecraft mc) {
         if (targetEntry == null || !isReady(mc, targetEntry)) {
             if (targetEntry != null) statCycles++;
             state = State.IDLE; // gracz zniszczył generator (albo zniknął)
@@ -324,7 +323,7 @@ public final class GeneratorBot {
         }
         lostReach = 0;
         if (GenData.get().autoDig && beginDig(mc)) return;
-        if (GenData.get().faceGenerator) lookAt(mc.player, Vec3d.ofCenter(t));
+        if (GenData.get().faceGenerator) lookAt(mc.player, Vec3.atCenterOf(t));
         if (++ticksAtGen > GenData.get().waitTimeoutSec * 20) {
             coolDown(t, 30_000);
             GeneratorModule.say("Generator " + fmt(t) + " nie został zniszczony w czasie - pomijam na 30 s.");
@@ -335,11 +334,11 @@ public final class GeneratorBot {
     // ------------------------------------------------------------------ auto kopanie (partie po N bloków)
 
     /** Zbiera do N najbliższych gotowych bloków w zasięgu (widocznych) i zaczyna je kopać po kolei. */
-    private static boolean beginDig(MinecraftClient mc) {
+    private static boolean beginDig(Minecraft mc) {
         int n = Math.max(1, GenData.get().digBatch);
         digQueue.clear();
         long now = System.currentTimeMillis();
-        Vec3d eye = mc.player.getEyePos();
+        Vec3 eye = mc.player.getEyePosition();
         double reach = GenData.get().reach;
         double r2 = reach * reach;
         java.util.List<BlockPos> cands = new java.util.ArrayList<>();
@@ -350,18 +349,18 @@ public final class GeneratorBot {
         for (GenData.Zone z : GenData.zonesFor(dim)) {
             int taken = 0;
             for (BlockPos pos : Zones.ready(z)) {
-                if (Vec3d.ofCenter(pos).squaredDistanceTo(eye) > r2) break; // lista rosnąca
+                if (Vec3.atCenterOf(pos).distanceToSqr(eye) > r2) break; // lista rosnąca
                 if (onCooldown(pos, now)) continue;
                 cands.add(pos);
                 if (++taken >= n * 4) break;
             }
         }
-        cands.sort(java.util.Comparator.comparingDouble(p -> Vec3d.ofCenter(p).squaredDistanceTo(eye)));
+        cands.sort(java.util.Comparator.comparingDouble(p -> Vec3.atCenterOf(p).distanceToSqr(eye)));
         for (BlockPos pos : cands) {
             if (digQueue.size() >= n) break;
-            if (Vec3d.ofCenter(pos).squaredDistanceTo(eye) > r2 || digQueue.contains(pos)) continue;
-            if (mc.world.getBlockState(pos).isAir() || !canSee(mc.world, mc.player, eye, pos)) continue;
-            digQueue.add(pos.toImmutable());
+            if (Vec3.atCenterOf(pos).distanceToSqr(eye) > r2 || digQueue.contains(pos)) continue;
+            if (mc.level.getBlockState(pos).isAir() || !canSee(mc.level, mc.player, eye, pos)) continue;
+            digQueue.add(pos.immutable());
         }
         if (digQueue.isEmpty()) return false;
         digTicks = 0;
@@ -370,25 +369,25 @@ public final class GeneratorBot {
         return true;
     }
 
-    private static void dig(MinecraftClient mc) {
-        ClientPlayerEntity p = mc.player;
+    private static void dig(Minecraft mc) {
+        LocalPlayer p = mc.player;
         if (digQueue.isEmpty()) {
             stopDig(mc);
             state = State.IDLE; // partia skończona - następna (z ewentualnym podejściem)
             return;
         }
         BlockPos t = digQueue.get(0);
-        if (mc.world.getBlockState(t).isAir()) {
+        if (mc.level.getBlockState(t).isAir()) {
             statCycles++;
             digQueue.remove(0);
             digTicks = 0;
             digAimMisses = 0;
             return;
         }
-        Vec3d eye = p.getEyePos();
-        Vec3d c = Vec3d.ofCenter(t);
+        Vec3 eye = p.getEyePosition();
+        Vec3 c = Vec3.atCenterOf(t);
         double reach = GenData.get().reach + 1.0;
-        if (eye.squaredDistanceTo(c) > reach * reach || !canSee(mc.world, p, eye, t)) {
+        if (eye.distanceToSqr(c) > reach * reach || !canSee(mc.level, p, eye, t)) {
             if (++digAimMisses > 10) { // wypadł z zasięgu / zasłonięty - pomiń ten blok
                 coolDown(t, 10_000);
                 digQueue.remove(0);
@@ -399,9 +398,9 @@ public final class GeneratorBot {
         }
         digAimMisses = 0;
         lookAt(p, c);
-        Direction side = Direction.getFacing(eye.x - c.x, eye.y - c.y, eye.z - c.z);
-        mc.interactionManager.updateBlockBreakingProgress(t, side);
-        p.swingHand(Hand.MAIN_HAND);
+        Direction side = Direction.getApproximateNearest(eye.x - c.x, eye.y - c.y, eye.z - c.z);
+        mc.gameMode.continueDestroyBlock(t, side);
+        p.swing(InteractionHand.MAIN_HAND);
         if (++digTicks > 300) {
             coolDown(t, 30_000);
             GeneratorModule.say("Nie mogę wykopać bloku " + fmt(t) + " - pomijam na 30 s.");
@@ -410,31 +409,31 @@ public final class GeneratorBot {
         }
     }
 
-    private static void stopDig(MinecraftClient mc) {
+    private static void stopDig(Minecraft mc) {
         digQueue.clear();
-        if (mc.interactionManager != null) mc.interactionManager.cancelBlockBreaking();
+        if (mc.gameMode != null) mc.gameMode.stopDestroyBlock();
     }
 
     // ------------------------------------------------------------------ auto eat
 
-    private static boolean wantsEat(MinecraftClient mc) {
+    private static boolean wantsEat(Minecraft mc) {
         GenData.Store cfg = GenData.get();
-        return cfg.autoEat && mc.player.getHungerManager().getFoodLevel() <= cfg.eatBelow;
+        return cfg.autoEat && mc.player.getFoodData().getFoodLevel() <= cfg.eatBelow;
     }
 
     /** Slot ekwipunku (0-35) ze złotym jabłkiem albo -1. Zwykłe jabłko ma pierwszeństwo przed zaklętym. */
-    private static int findApple(ClientPlayerEntity p) {
-        PlayerInventory inv = p.getInventory();
-        for (int i = 0; i < 36; i++) if (inv.getStack(i).isOf(Items.GOLDEN_APPLE)) return i;
-        for (int i = 0; i < 36; i++) if (inv.getStack(i).isOf(Items.ENCHANTED_GOLDEN_APPLE)) return i;
+    private static int findApple(LocalPlayer p) {
+        Inventory inv = p.getInventory();
+        for (int i = 0; i < 36; i++) if (inv.getItem(i).is(Items.GOLDEN_APPLE)) return i;
+        for (int i = 0; i < 36; i++) if (inv.getItem(i).is(Items.ENCHANTED_GOLDEN_APPLE)) return i;
         return -1;
     }
 
-    private static void beginEat(MinecraftClient mc) {
-        ClientPlayerEntity p = mc.player;
+    private static void beginEat(Minecraft mc) {
+        LocalPlayer p = mc.player;
         int slot = findApple(p);
         if (slot < 0) {
-            GeneratorModule.say("Głód " + p.getHungerManager().getFoodLevel() + "/20, a nie mam złotego jabłka - zatrzymuję bota.");
+            GeneratorModule.say("Głód " + p.getFoodData().getFoodLevel() + "/20, a nie mam złotego jabłka - zatrzymuję bota.");
             stop(mc, null);
             return;
         }
@@ -448,7 +447,7 @@ public final class GeneratorBot {
             p.getInventory().setSelectedSlot(slot);
         } else {
             // jabłko w głównym ekwipunku: wymień je z aktualnie wybranym slotem paska (po jedzeniu wymieniamy z powrotem)
-            mc.interactionManager.clickSlot(p.playerScreenHandler.syncId, slot, eatPrevSlot, SlotActionType.SWAP, p);
+            mc.gameMode.handleInventoryMouseClick(p.inventoryMenu.containerId, slot, eatPrevSlot, ClickType.SWAP, p);
             eatSwapSlot = slot;
         }
         eatTicks = 0;
@@ -456,10 +455,10 @@ public final class GeneratorBot {
         state = State.EAT;
     }
 
-    private static void eat(MinecraftClient mc) {
-        ClientPlayerEntity p = mc.player;
+    private static void eat(Minecraft mc) {
+        LocalPlayer p = mc.player;
         eatTicks++;
-        if (!p.getMainHandStack().isOf(Items.GOLDEN_APPLE) && !p.getMainHandStack().isOf(Items.ENCHANTED_GOLDEN_APPLE)) {
+        if (!p.getMainHandItem().is(Items.GOLDEN_APPLE) && !p.getMainHandItem().is(Items.ENCHANTED_GOLDEN_APPLE)) {
             // jabłko zniknęło z ręki (zjedzone ostatnie / ktoś zmienił slot)
             if (eatStarted || eatTicks > 10) {
                 nextEatOrFinish(mc);
@@ -469,13 +468,13 @@ public final class GeneratorBot {
         }
         if (!eatStarted) {
             if (eatTicks < 3) return;
-            mc.options.useKey.setPressed(true);
-            mc.interactionManager.interactItem(p, Hand.MAIN_HAND); // używa przedmiotu bez klikania w blok
+            mc.options.keyUse.setDown(true);
+            mc.gameMode.useItem(p, InteractionHand.MAIN_HAND); // używa przedmiotu bez klikania w blok
             eatStarted = true;
             eatTicks = 0;
             return;
         }
-        mc.options.useKey.setPressed(true);
+        mc.options.keyUse.setDown(true);
         if (!p.isUsingItem() && eatTicks > 6) {
             nextEatOrFinish(mc); // zjedzone (albo przerwane)
             return;
@@ -487,8 +486,8 @@ public final class GeneratorBot {
         }
     }
 
-    private static void nextEatOrFinish(MinecraftClient mc) {
-        mc.options.useKey.setPressed(false);
+    private static void nextEatOrFinish(Minecraft mc) {
+        mc.options.keyUse.setDown(false);
         eatRounds++;
         if (wantsEat(mc) && eatRounds < 4 && findApple(mc.player) >= 0) {
             eatStarted = false; // jeszcze jedno jabłko
@@ -507,12 +506,12 @@ public final class GeneratorBot {
     }
 
     /** Puszcza klawisz użycia i przywraca wybrany slot / wymienione przedmioty. */
-    private static void finishEat(MinecraftClient mc) {
-        mc.options.useKey.setPressed(false);
-        ClientPlayerEntity p = mc.player;
+    private static void finishEat(Minecraft mc) {
+        mc.options.keyUse.setDown(false);
+        LocalPlayer p = mc.player;
         if (p == null) return;
-        if (eatSwapSlot >= 0 && mc.interactionManager != null) {
-            mc.interactionManager.clickSlot(p.playerScreenHandler.syncId, eatSwapSlot, eatPrevSlot, SlotActionType.SWAP, p);
+        if (eatSwapSlot >= 0 && mc.gameMode != null) {
+            mc.gameMode.handleInventoryMouseClick(p.inventoryMenu.containerId, eatSwapSlot, eatPrevSlot, ClickType.SWAP, p);
         }
         if (eatPrevSlot >= 0) p.getInventory().setSelectedSlot(eatPrevSlot);
         eatSwapSlot = -1;
@@ -521,7 +520,7 @@ public final class GeneratorBot {
 
     // ------------------------------------------------------------------ naprawa
 
-    private static void startAnvil(MinecraftClient mc) {
+    private static void startAnvil(Minecraft mc) {
         forceRepair = false;
         if (hasRepairCommand()) {
             sendRepairCommand(mc);
@@ -542,17 +541,17 @@ public final class GeneratorBot {
     }
 
     /** Naprawa komendą serwera (np. /repair). Jeśli komenda otworzy menu - klikamy slot naprawy jak przy kowadle. */
-    private static void sendRepairCommand(MinecraftClient mc) {
+    private static void sendRepairCommand(Minecraft mc) {
         String cmd = GenData.get().repairCommand.trim();
         if (cmd.startsWith("/")) cmd = cmd.substring(1);
         nav.stop(mc);
-        mc.player.networkHandler.sendChatCommand(cmd);
+        mc.player.connection.sendCommand(cmd);
         state = State.WAIT_CMD;
         timer = 25;
     }
 
-    private static void waitCmd(MinecraftClient mc) {
-        if (mc.currentScreen instanceof HandledScreen<?> && mc.player.currentScreenHandler != mc.player.playerScreenHandler) {
+    private static void waitCmd(Minecraft mc) {
+        if (mc.screen instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu) {
             state = State.CLICK_REPAIR;
             timer = GenData.get().menuDelayTicks;
             return;
@@ -568,7 +567,7 @@ public final class GeneratorBot {
         timer = 0;
     }
 
-    private static void walkAnvil(MinecraftClient mc) {
+    private static void walkAnvil(Minecraft mc) {
         BlockPos a = GenData.anvilPos();
         if (inReach(mc, a, 0)) {
             nav.stop(mc);
@@ -591,9 +590,9 @@ public final class GeneratorBot {
         }
     }
 
-    private static void openMenu(MinecraftClient mc) {
-        ClientPlayerEntity p = mc.player;
-        if (mc.currentScreen instanceof HandledScreen<?> && p.currentScreenHandler != p.playerScreenHandler) {
+    private static void openMenu(Minecraft mc) {
+        LocalPlayer p = mc.player;
+        if (mc.screen instanceof AbstractContainerScreen<?> && p.containerMenu != p.inventoryMenu) {
             state = State.CLICK_REPAIR;
             timer = GenData.get().menuDelayTicks;
             return;
@@ -604,42 +603,42 @@ public final class GeneratorBot {
             return;
         }
         BlockPos a = GenData.anvilPos();
-        Vec3d c = Vec3d.ofCenter(a);
+        Vec3 c = Vec3.atCenterOf(a);
         lookAt(p, c);
         BlockHitResult hit = new BlockHitResult(c, Direction.UP, a, false);
-        mc.interactionManager.interactBlock(p, Hand.MAIN_HAND, hit);
-        p.swingHand(Hand.MAIN_HAND);
+        mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, hit);
+        p.swing(InteractionHand.MAIN_HAND);
         timer = 30;
     }
 
-    private static void clickRepair(MinecraftClient mc) {
-        ClientPlayerEntity p = mc.player;
-        if (!(mc.currentScreen instanceof HandledScreen<?>)) {
+    private static void clickRepair(Minecraft mc) {
+        LocalPlayer p = mc.player;
+        if (!(mc.screen instanceof AbstractContainerScreen<?>)) {
             state = State.VERIFY; // menu zamknęło się samo
             timer = 15;
             return;
         }
         if (timer-- > 0) return;
-        ScreenHandler h = p.currentScreenHandler;
+        AbstractContainerMenu h = p.containerMenu;
         int slot = findRepairSlot(h);
         if (slot < 0) {
             dumpMenu(h);
             fail(mc, "Nie znaleziono slotu naprawy. Ustaw /gen set keyword <tekst> albo /gen set slot <numer> (numery są wyżej na czacie).");
             return;
         }
-        mc.interactionManager.clickSlot(h.syncId, slot, 0, SlotActionType.PICKUP, p);
+        mc.gameMode.handleInventoryMouseClick(h.containerId, slot, 0, ClickType.PICKUP, p);
         timer = 10;
         state = State.CLOSE_MENU;
     }
 
-    private static void closeMenu(MinecraftClient mc) {
+    private static void closeMenu(Minecraft mc) {
         if (timer-- > 0) return;
-        if (mc.currentScreen != null) mc.player.closeHandledScreen();
+        if (mc.screen != null) mc.player.closeContainer();
         state = State.VERIFY;
         timer = 15;
     }
 
-    private static void verify(MinecraftClient mc) {
+    private static void verify(Minecraft mc) {
         if (timer-- > 0) return;
         if (needsRepair(mc)) {
             if (++repairFailures >= 2) {
@@ -653,37 +652,37 @@ public final class GeneratorBot {
         state = State.IDLE;
     }
 
-    private static void fail(MinecraftClient mc, String msg) {
+    private static void fail(Minecraft mc, String msg) {
         GeneratorModule.say(msg);
         repairSuspended = true;
-        if (mc.currentScreen != null && mc.player != null) mc.player.closeHandledScreen();
+        if (mc.screen != null && mc.player != null) mc.player.closeContainer();
         state = State.IDLE;
     }
 
-    private static boolean needsRepair(MinecraftClient mc) {
+    private static boolean needsRepair(Minecraft mc) {
         GenData.Store cfg = GenData.get();
         if (!cfg.repairEnabled || repairSuspended) return false;
         if (!hasRepairCommand() && !GenData.hasAnvil(dim(mc))) return false;
-        ItemStack s = mc.player.getMainHandStack();
+        ItemStack s = mc.player.getMainHandItem();
         if (forceRepair) return true;
-        if (!s.isDamageable()) return false;
+        if (!s.isDamageableItem()) return false;
         int max = s.getMaxDamage();
-        int left = max - s.getDamage();
+        int left = max - s.getDamageValue();
         return left <= cfg.minDurability || left <= max * cfg.repairThreshold;
     }
 
-    private static int findRepairSlot(ScreenHandler h) {
+    private static int findRepairSlot(AbstractContainerMenu h) {
         GenData.Store cfg = GenData.get();
         String[] keys = cfg.repairKeyword == null ? new String[0] : cfg.repairKeyword.toLowerCase().split(",");
         for (int i = 0; i < h.slots.size(); i++) {
             Slot s = h.slots.get(i);
-            if (s.inventory instanceof PlayerInventory) continue;
-            ItemStack st = s.getStack();
+            if (s.container instanceof Inventory) continue;
+            ItemStack st = s.getItem();
             if (st.isEmpty()) continue;
-            StringBuilder text = new StringBuilder(st.getName().getString().toLowerCase());
-            LoreComponent lore = st.get(DataComponentTypes.LORE);
+            StringBuilder text = new StringBuilder(st.getHoverName().getString().toLowerCase());
+            ItemLore lore = st.get(DataComponents.LORE);
             if (lore != null) {
-                for (Text line : lore.lines()) text.append(' ').append(line.getString().toLowerCase());
+                for (Component line : lore.lines()) text.append(' ').append(line.getString().toLowerCase());
             }
             for (String k : keys) {
                 String kk = k.trim();
@@ -694,15 +693,15 @@ public final class GeneratorBot {
         return -1;
     }
 
-    private static void dumpMenu(ScreenHandler h) {
+    private static void dumpMenu(AbstractContainerMenu h) {
         StringBuilder sb = new StringBuilder("Sloty menu: ");
         int shown = 0;
         for (int i = 0; i < h.slots.size() && shown < 20; i++) {
             Slot s = h.slots.get(i);
-            if (s.inventory instanceof PlayerInventory) continue;
-            ItemStack st = s.getStack();
+            if (s.container instanceof Inventory) continue;
+            ItemStack st = s.getItem();
             if (st.isEmpty()) continue;
-            sb.append(i).append('=').append(st.getName().getString()).append("; ");
+            sb.append(i).append('=').append(st.getHoverName().getString()).append("; ");
             shown++;
         }
         GeneratorModule.say(sb.toString());
@@ -716,15 +715,15 @@ public final class GeneratorBot {
     }
 
     /** Najbliższy (od oczu) gotowy blok - zaznaczony pojedynczo albo ze strefy. */
-    private static GenData.Entry pickGenerator(MinecraftClient mc) {
+    private static GenData.Entry pickGenerator(Minecraft mc) {
         long now = System.currentTimeMillis();
-        Vec3d me = mc.player.getEyePos();
+        Vec3 me = mc.player.getEyePosition();
         double best = Double.MAX_VALUE;
         GenData.Entry bestE = null;
         String dim = dim(mc);
         for (GenData.Entry e : GenData.forDim(dim)) {
             if (!isReady(mc, e) || onCooldown(e.pos(), now)) continue;
-            double d = Vec3d.ofCenter(e.pos()).squaredDistanceTo(me);
+            double d = Vec3.atCenterOf(e.pos()).distanceToSqr(me);
             if (d < best) {
                 best = d;
                 bestE = e;
@@ -734,9 +733,9 @@ public final class GeneratorBot {
         for (GenData.Zone z : GenData.zonesFor(dim)) {
             for (BlockPos pos : Zones.ready(z)) {
                 if (onCooldown(pos, now)) continue;
-                double d = Vec3d.ofCenter(pos).squaredDistanceTo(me);
+                double d = Vec3.atCenterOf(pos).distanceToSqr(me);
                 if (d >= best) break;
-                Block b = mc.world.getBlockState(pos).getBlock();
+                Block b = mc.level.getBlockState(pos).getBlock();
                 if (b == Blocks.AIR) continue;
                 best = d;
                 bestE = GenData.synthetic(dim, pos, b);
@@ -750,9 +749,9 @@ public final class GeneratorBot {
      * Najbliższy gotowy blok, który JUŻ jest w zasięgu i widoczny (także nad głową / wyżej).
      * Dzięki temu bot nie chodzi, gdy gracz ma blok w zasięgu ręki.
      */
-    private static GenData.Entry findInReach(MinecraftClient mc) {
+    private static GenData.Entry findInReach(Minecraft mc) {
         long now = System.currentTimeMillis();
-        Vec3d eye = mc.player.getEyePos();
+        Vec3 eye = mc.player.getEyePosition();
         double reach = GenData.get().reach;
         double r2 = reach * reach;
         double best = Double.MAX_VALUE;
@@ -760,20 +759,20 @@ public final class GeneratorBot {
         String dim = dim(mc);
         for (GenData.Entry e : GenData.forDim(dim)) {
             if (!isReady(mc, e) || onCooldown(e.pos(), now)) continue;
-            double d = Vec3d.ofCenter(e.pos()).squaredDistanceTo(eye);
-            if (d > r2 || d >= best || !canSee(mc.world, mc.player, eye, e.pos())) continue;
+            double d = Vec3.atCenterOf(e.pos()).distanceToSqr(eye);
+            if (d > r2 || d >= best || !canSee(mc.level, mc.player, eye, e.pos())) continue;
             best = d;
             bestE = e;
         }
         for (GenData.Zone z : GenData.zonesFor(dim)) {
             int checked = 0;
             for (BlockPos pos : Zones.ready(z)) {
-                double d = Vec3d.ofCenter(pos).squaredDistanceTo(eye);
+                double d = Vec3.atCenterOf(pos).distanceToSqr(eye);
                 if (d > r2 || d >= best) break;       // lista rosnąca - dalsze są jeszcze dalej
                 if (onCooldown(pos, now)) continue;
                 if (++checked > 24) break;
-                Block b = mc.world.getBlockState(pos).getBlock();
-                if (b == Blocks.AIR || !canSee(mc.world, mc.player, eye, pos)) continue;
+                Block b = mc.level.getBlockState(pos).getBlock();
+                if (b == Blocks.AIR || !canSee(mc.level, mc.player, eye, pos)) continue;
                 best = d;
                 bestE = GenData.synthetic(dim, pos, b);
                 break;
@@ -782,38 +781,38 @@ public final class GeneratorBot {
         return bestE;
     }
 
-    public static boolean isReady(MinecraftClient mc, GenData.Entry e) {
+    public static boolean isReady(Minecraft mc, GenData.Entry e) {
         Block b = e.blockType();
-        return b != Blocks.AIR && mc.world.getBlockState(e.pos()).isOf(b);
+        return b != Blocks.AIR && mc.level.getBlockState(e.pos()).is(b);
     }
 
     private static void coolDown(BlockPos p, long ms) {
         cooldown.put(p.asLong(), System.currentTimeMillis() + ms);
     }
 
-    private static boolean inReach(MinecraftClient mc, BlockPos target, double extra) {
+    private static boolean inReach(Minecraft mc, BlockPos target, double extra) {
         double reach = GenData.get().reach + extra;
-        Vec3d eye = mc.player.getEyePos();
-        return eye.squaredDistanceTo(Vec3d.ofCenter(target)) <= reach * reach
-                && canSee(mc.world, mc.player, eye, target);
+        Vec3 eye = mc.player.getEyePosition();
+        return eye.distanceToSqr(Vec3.atCenterOf(target)) <= reach * reach
+                && canSee(mc.level, mc.player, eye, target);
     }
 
-    private static boolean canSee(ClientWorld w, Entity e, Vec3d eye, BlockPos target) {
-        BlockHitResult r = w.raycast(new RaycastContext(eye, Vec3d.ofCenter(target),
-                RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, e));
+    private static boolean canSee(ClientLevel w, Entity e, Vec3 eye, BlockPos target) {
+        BlockHitResult r = w.clip(new ClipContext(eye, Vec3.atCenterOf(target),
+                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, e));
         return r.getType() == HitResult.Type.MISS || r.getBlockPos().equals(target);
     }
 
-    private static void lookAt(ClientPlayerEntity p, Vec3d t) {
-        Vec3d e = p.getEyePos();
+    private static void lookAt(LocalPlayer p, Vec3 t) {
+        Vec3 e = p.getEyePosition();
         double dx = t.x - e.x, dy = t.y - e.y, dz = t.z - e.z;
         double h = Math.sqrt(dx * dx + dz * dz);
-        p.setYaw((float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0));
-        p.setPitch((float) -Math.toDegrees(Math.atan2(dy, h)));
+        p.setYRot((float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0));
+        p.setXRot((float) -Math.toDegrees(Math.atan2(dy, h)));
     }
 
-    public static String dim(MinecraftClient mc) {
-        return mc.world.getRegistryKey().getValue().toString();
+    public static String dim(Minecraft mc) {
+        return mc.level.dimension().identifier().toString();
     }
 
     public static String fmt(BlockPos p) {

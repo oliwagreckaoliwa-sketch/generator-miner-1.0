@@ -7,9 +7,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.item.ItemStack;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Lekki interfejs w trybie "immediate mode": widgety rysuja sie i rejestruja obszary klikniecia
@@ -23,8 +23,8 @@ public final class Ui {
 
     private record Region(String id, int x, int y, int w, int h) {}
 
-    public DrawContext ctx;
-    public TextRenderer tr;
+    public GuiGraphics ctx;
+    public Font tr;
     public int mx;
     public int my;
     public float alpha = 1f;
@@ -51,7 +51,7 @@ public final class Ui {
     private int activeScrollY;
     private int activeScrollW;
 
-    public void begin(DrawContext ctx, TextRenderer tr, int mx, int my) {
+    public void begin(GuiGraphics ctx, Font tr, int mx, int my) {
         this.ctx = ctx;
         this.tr = tr;
         this.mx = mx;
@@ -111,34 +111,34 @@ public final class Ui {
     public void text(String s, int x, int y, int color) {
         int c = col(color);
         if (((c >>> 24) & 0xFF) < 8) return;
-        ctx.drawText(tr, s, x, y, c, false);
+        ctx.drawString(tr, s, x, y, c, false);
     }
 
     public void textC(String s, int cx, int y, int color) {
-        text(s, cx - tr.getWidth(s) / 2, y, color);
+        text(s, cx - tr.width(s) / 2, y, color);
     }
 
     public void textR(String s, int rx, int y, int color) {
-        text(s, rx - tr.getWidth(s), y, color);
+        text(s, rx - tr.width(s), y, color);
     }
 
     public void textScaled(String s, int x, int y, int color, float sc) {
         int c = col(color);
         if (((c >>> 24) & 0xFF) < 8) return;
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate((float) x, (float) y);
-        ctx.getMatrices().scale(sc, sc);
-        ctx.drawText(tr, s, 0, 0, c, false);
-        ctx.getMatrices().popMatrix();
+        ctx.pose().pushMatrix();
+        ctx.pose().translate((float) x, (float) y);
+        ctx.pose().scale(sc, sc);
+        ctx.drawString(tr, s, 0, 0, c, false);
+        ctx.pose().popMatrix();
     }
 
     public String fit(String s, int maxW) {
-        if (tr.getWidth(s) <= maxW) return s;
-        return tr.trimToWidth(s, Math.max(0, maxW - tr.getWidth(".."))) + "..";
+        if (tr.width(s) <= maxW) return s;
+        return tr.plainSubstrByWidth(s, Math.max(0, maxW - tr.width(".."))) + "..";
     }
 
     public void item(ItemStack st, int x, int y) {
-        ctx.drawItem(st, x, y);
+        ctx.renderItem(st, x, y);
     }
 
     private static boolean inside(double px, double py, int x, int y, int w, int h) {
@@ -214,7 +214,7 @@ public final class Ui {
         String shown = empty && !f ? hint : fit(sb.toString(), w - 10);
         text(shown, x + 5, y + 4, empty && !f ? Draw.MUTED : Draw.TEXT);
         if (f && (System.currentTimeMillis() / 500) % 2 == 0) {
-            rect(x + 5 + tr.getWidth(shown), y + 3, 1, 10, 0, Draw.TEXT);
+            rect(x + 5 + tr.width(shown), y + 3, 1, 10, 0, Draw.TEXT);
         }
         hit(x, y, w, 16, () -> focus = id);
     }

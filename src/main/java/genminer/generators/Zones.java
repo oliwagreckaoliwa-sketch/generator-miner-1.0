@@ -7,10 +7,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Skaner stref: co ~0,5 s sprawdza bloki w strefach w pobliżu gracza i zapamiętuje, które pasują
@@ -32,8 +32,8 @@ public final class Zones {
 
     private Zones() {}
 
-    public static void tick(MinecraftClient mc) {
-        if (mc.world == null || mc.player == null) {
+    public static void tick(Minecraft mc) {
+        if (mc.level == null || mc.player == null) {
             cache.clear();
             totals.clear();
             return;
@@ -73,29 +73,29 @@ public final class Zones {
         return n;
     }
 
-    private static void scan(MinecraftClient mc, GenData.Zone z, double ex, double ey, double ez) {
+    private static void scan(Minecraft mc, GenData.Zone z, double ex, double ey, double ez) {
         Set<Block> allowed = z.blockSet();
         PriorityQueue<Cand> heap = new PriorityQueue<>(Comparator.comparingDouble(Cand::d).reversed());
         int total = 0;
-        BlockPos.Mutable m = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int x = z.x1; x <= z.x2; x++) {
             double dx = x + 0.5 - ex;
             for (int y = z.y1; y <= z.y2; y++) {
                 double dy = y + 0.5 - ey;
                 for (int zz = z.z1; zz <= z.z2; zz++) {
                     m.set(x, y, zz);
-                    BlockState st = mc.world.getBlockState(m);
+                    BlockState st = mc.level.getBlockState(m);
                     if (st.isAir() || !st.getFluidState().isEmpty()) continue;
                     if (allowed != null && !allowed.contains(st.getBlock())) continue;
-                    if (st.getHardness(mc.world, m) < 0) continue; // nie do wykopania (np. bedrock)
+                    if (st.getDestroySpeed(mc.level, m) < 0) continue; // nie do wykopania (np. bedrock)
                     total++;
                     double dz = zz + 0.5 - ez;
                     double d = dx * dx + dy * dy + dz * dz;
                     if (heap.size() < KEEP) {
-                        heap.add(new Cand(d, m.toImmutable()));
+                        heap.add(new Cand(d, m.immutable()));
                     } else if (d < heap.peek().d()) {
                         heap.poll();
-                        heap.add(new Cand(d, m.toImmutable()));
+                        heap.add(new Cand(d, m.immutable()));
                     }
                 }
             }

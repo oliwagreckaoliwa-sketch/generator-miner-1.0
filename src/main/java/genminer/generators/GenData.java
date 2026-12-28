@@ -3,12 +3,11 @@ package genminer.generators;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -39,7 +38,7 @@ public final class GenData {
         public Block blockType() {
             if (cached == null) {
                 Identifier id = block == null ? null : Identifier.tryParse(block);
-                cached = id == null ? Blocks.AIR : Registries.BLOCK.get(id);
+                cached = id == null ? Blocks.AIR : BuiltInRegistries.BLOCK.getValue(id);
             }
             return cached;
         }
@@ -87,7 +86,7 @@ public final class GenData {
                     for (String t : types) {
                         Identifier id = Identifier.tryParse(t);
                         if (id != null) {
-                            Block b = Registries.BLOCK.get(id);
+                            Block b = BuiltInRegistries.BLOCK.getValue(id);
                             if (b != Blocks.AIR) set.add(b);
                         }
                     }
@@ -100,7 +99,7 @@ public final class GenData {
         public String typeLabel() {
             if (types == null || types.isEmpty()) return "ANY BLOCK";
             Identifier id = Identifier.tryParse(types.get(0));
-            String first = id == null ? types.get(0) : Registries.BLOCK.get(id).getName().getString();
+            String first = id == null ? types.get(0) : BuiltInRegistries.BLOCK.getValue(id).getName().getString();
             return types.size() == 1 ? first : first + " +" + (types.size() - 1);
         }
     }
@@ -238,7 +237,7 @@ public final class GenData {
         e.y = pos.getY();
         e.z = pos.getZ();
         e.dim = dim;
-        e.block = Registries.BLOCK.getId(block).toString();
+        e.block = BuiltInRegistries.BLOCK.getKey(block).toString();
         store.generators.add(e);
         return true;
     }
@@ -255,7 +254,7 @@ public final class GenData {
         e.y = pos.getY();
         e.z = pos.getZ();
         e.dim = dim;
-        e.block = Registries.BLOCK.getId(block).toString();
+        e.block = BuiltInRegistries.BLOCK.getKey(block).toString();
         return e;
     }
 

@@ -4,7 +4,7 @@ import genminer.generators.GenActions;
 import genminer.generators.GenData;
 import genminer.generators.GeneratorBot;
 import genminer.generators.GeneratorModule;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /** Dashboard: statusy, liczniki sesji i duży przycisk START / STOP. */
 public final class DashboardPanel extends GuiPanel {
@@ -16,9 +16,9 @@ public final class DashboardPanel extends GuiPanel {
     }
 
     @Override
-    public void render(Ui ui, int x, int y, int w, int h, MinecraftClient c) {
+    public void render(Ui ui, int x, int y, int w, int h, Minecraft c) {
         GenData.Store cfg = GenData.get();
-        String dim = c.world == null ? "" : GeneratorBot.dim(c);
+        String dim = c.level == null ? "" : GeneratorBot.dim(c);
         int off = ui.scrollBegin("dash", x, y, w, h, contentH);
         int cw = w - 8;
         int top = y - off;
@@ -58,8 +58,8 @@ public final class DashboardPanel extends GuiPanel {
         cy += 26;
 
         int ready = GeneratorBot.readyCount(c);
-        int zoneCount = c.world == null ? 0 : GenData.zonesFor(dim).size();
-        int singles = c.world == null ? 0 : GenData.forDim(dim).size();
+        int zoneCount = c.level == null ? 0 : GenData.zonesFor(dim).size();
+        int singles = c.level == null ? 0 : GenData.forDim(dim).size();
         int pct = GenActions.toolPercent(c);
 
         int cols = cw >= 360 ? 3 : 2;
@@ -107,11 +107,11 @@ public final class DashboardPanel extends GuiPanel {
         section(ui, "Quick setup (look at a block first)", x + 2, cy);
         cy += 14;
         int third = (cw - 16) / 3;
-        ui.button("q-add", x, cy, third, 22, "AUTO ZONE", Ui.Style.PRIMARY, c.world != null, () -> {
+        ui.button("q-add", x, cy, third, 22, "AUTO ZONE", Ui.Style.PRIMARY, c.level != null, () -> {
             GenActions.autoZone(8);
             c.setScreen(null);
         });
-        ui.button("q-anvil", x + third + 8, cy, third, 22, "SET ANVIL", Ui.Style.PRIMARY, c.world != null, () -> {
+        ui.button("q-anvil", x + third + 8, cy, third, 22, "SET ANVIL", Ui.Style.PRIMARY, c.level != null, () -> {
             GenActions.setAnvil();
             c.setScreen(null);
         });

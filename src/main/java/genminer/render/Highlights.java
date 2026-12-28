@@ -1,17 +1,17 @@
 package genminer.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import genminer.generators.GenData;
 import genminer.generators.GeneratorBot;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexRendering;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.ShapeRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import genminer.generators.Zones;
 
 /**
@@ -29,34 +29,34 @@ public final class Highlights {
 
     public static void register() {
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
-            MinecraftClient c = MinecraftClient.getInstance();
-            if (c.world == null || c.player == null || c.currentScreen != null) return;
+            Minecraft c = Minecraft.getInstance();
+            if (c.level == null || c.player == null || c.screen != null) return;
             GenData.Store cfg = GenData.get();
             if (!cfg.showHighlights) return;
-            VertexConsumerProvider consumers = ctx.consumers();
-            MatrixStack ms = ctx.matrices();
+            MultiBufferSource consumers = ctx.consumers();
+            PoseStack ms = ctx.matrices();
             if (consumers == null || ms == null) return;
 
-            Vec3d cam = c.gameRenderer.getCamera().getCameraPos();
-            VertexConsumer vc = consumers.getBuffer(RenderLayers.lines());
+            Vec3 cam = c.gameRenderer.getMainCamera().position();
+            VertexConsumer vc = consumers.getBuffer(RenderTypes.lines());
             String dim = GeneratorBot.dim(c);
             double range = cfg.highlightRange;
             double r2 = range * range;
-            Vec3d me = new Vec3d(c.player.getX(), c.player.getY(), c.player.getZ());
+            Vec3 me = new Vec3(c.player.getX(), c.player.getY(), c.player.getZ());
             boolean drew = false;
             int count = 0;
 
             for (GenData.Zone z : GenData.zonesFor(dim)) {
                 drew |= zoneBox(ms, vc, cam, z, ZONE);
                 for (BlockPos p : Zones.ready(z)) {
-                    if (Vec3d.ofCenter(p).squaredDistanceTo(me) > r2) continue;
+                    if (Vec3.atCenterOf(p).distanceToSqr(me) > r2) continue;
                     drew |= box(ms, vc, cam, p, READY);
                     if (++count >= 400) break;
                 }
             }
             for (GenData.Entry e : GenData.forDim(dim)) {
                 BlockPos p = e.pos();
-                if (Vec3d.ofCenter(p).squaredDistanceTo(me) > r2) continue;
+                if (Vec3.atCenterOf(p).distanceToSqr(me) > r2) continue;
                 boolean ready = GeneratorBot.isReady(c, e);
                 drew |= box(ms, vc, cam, p, ready ? READY : WAITING);
                 if (++count >= 400) break; // limit rysowanych obrysów na klatkę
@@ -68,21 +68,21 @@ public final class Highlights {
             if (target != null) {
                 drew |= box(ms, vc, cam, target, TARGET);
             }
-            if (drew && consumers instanceof VertexConsumerProvider.Immediate imm) {
-                imm.draw(RenderLayers.lines());
+            if (drew && consumers instanceof MultiBufferSource.BufferSource imm) {
+                imm.endBatch(RenderTypes.lines());
             }
         });
     }
 
-    private static boolean zoneBox(MatrixStack ms, VertexConsumer vc, Vec3d cam, GenData.Zone z, int color) {
-        VertexRendering.drawOutline(ms, vc,
-                VoxelShapes.cuboid(0, 0, 0, z.x2 - z.x1 + 1, z.y2 - z.y1 + 1, z.z2 - z.z1 + 1),
+    private static boolean zoneBox(PoseStack ms, VertexConsumer vc, Vec3 cam, GenData.Zone z, int color) {
+        ShapeRenderer.renderShape(ms, vc,
+                Shapes.box(0, 0, 0, z.x2 - z.x1 + 1, z.y2 - z.y1 + 1, z.z2 - z.z1 + 1),
                 z.x1 - cam.x, z.y1 - cam.y, z.z1 - cam.z, color, 1.0f);
         return true;
     }
 
-    private static boolean box(MatrixStack ms, VertexConsumer vc, Vec3d cam, BlockPos pos, int color) {
-        VertexRendering.drawOutline(ms, vc, VoxelShapes.fullCube(),
+    private static boolean box(PoseStack ms, VertexConsumer vc, Vec3 cam, BlockPos pos, int color) {
+        ShapeRenderer.renderShape(ms, vc, Shapes.block(),
                 pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z, color, 1.0f);
         return true;
     }

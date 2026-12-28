@@ -1,37 +1,37 @@
 package genminer.keybinds;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import genminer.generators.GenActions;
 import genminer.generators.GenData;
 import genminer.generators.GeneratorBot;
 import genminer.generators.GeneratorModule;
 import genminer.gui.MainScreen;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 /** Skróty konfigurowalne w Opcje -> Sterowanie -> Generator Miner. */
 public final class KeybindManager {
-    private static final KeyBinding.Category CATEGORY =
-            KeyBinding.Category.create(Identifier.of("genminer", "category"));
-    public static KeyBinding openGui;
-    public static KeyBinding toggleBot;
-    public static KeyBinding addBlock;
-    public static KeyBinding removeBlock;
-    public static KeyBinding setAnvil;
-    public static KeyBinding toggleHud;
-    public static KeyBinding zoneCorner1;
-    public static KeyBinding zoneCorner2;
-    public static KeyBinding zoneAuto;
-    public static KeyBinding toggleEat;
-    public static KeyBinding toggleDig;
+    private static final KeyMapping.Category CATEGORY =
+            KeyMapping.Category.register(Identifier.fromNamespaceAndPath("genminer", "category"));
+    public static KeyMapping openGui;
+    public static KeyMapping toggleBot;
+    public static KeyMapping addBlock;
+    public static KeyMapping removeBlock;
+    public static KeyMapping setAnvil;
+    public static KeyMapping toggleHud;
+    public static KeyMapping zoneCorner1;
+    public static KeyMapping zoneCorner2;
+    public static KeyMapping zoneAuto;
+    public static KeyMapping toggleEat;
+    public static KeyMapping toggleDig;
 
     private KeybindManager() {}
 
-    private static KeyBinding reg(String id, int key) {
-        return KeyBindingHelper.registerKeyBinding(new KeyBinding(id, InputUtil.Type.KEYSYM, key, CATEGORY));
+    private static KeyMapping reg(String id, int key) {
+        return KeyBindingHelper.registerKeyBinding(new KeyMapping(id, InputConstants.Type.KEYSYM, key, CATEGORY));
     }
 
     public static void register() {
@@ -48,30 +48,30 @@ public final class KeybindManager {
         toggleDig = reg("key.genminer.toggle_dig", GLFW.GLFW_KEY_UNKNOWN);
     }
 
-    public static void tick(MinecraftClient c) {
-        boolean inGame = c.player != null && c.world != null;
-        boolean free = inGame && c.currentScreen == null;
-        while (openGui.wasPressed()) { if (free) c.setScreen(new MainScreen()); }
-        while (toggleBot.wasPressed()) { if (inGame) GeneratorBot.toggle(c); }
-        while (addBlock.wasPressed()) { if (free) GenActions.add(); }
-        while (removeBlock.wasPressed()) { if (free) GenActions.remove(); }
-        while (setAnvil.wasPressed()) { if (free) GenActions.setAnvil(); }
-        while (zoneCorner1.wasPressed()) { if (free) GenActions.setCorner(1); }
-        while (zoneCorner2.wasPressed()) { if (free) GenActions.setCorner(2); }
-        while (zoneAuto.wasPressed()) { if (free) GenActions.autoZone(8); }
-        while (toggleEat.wasPressed()) {
+    public static void tick(Minecraft c) {
+        boolean inGame = c.player != null && c.level != null;
+        boolean free = inGame && c.screen == null;
+        while (openGui.consumeClick()) { if (free) c.setScreen(new MainScreen()); }
+        while (toggleBot.consumeClick()) { if (inGame) GeneratorBot.toggle(c); }
+        while (addBlock.consumeClick()) { if (free) GenActions.add(); }
+        while (removeBlock.consumeClick()) { if (free) GenActions.remove(); }
+        while (setAnvil.consumeClick()) { if (free) GenActions.setAnvil(); }
+        while (zoneCorner1.consumeClick()) { if (free) GenActions.setCorner(1); }
+        while (zoneCorner2.consumeClick()) { if (free) GenActions.setCorner(2); }
+        while (zoneAuto.consumeClick()) { if (free) GenActions.autoZone(8); }
+        while (toggleEat.consumeClick()) {
             GenData.Store st = GenData.get();
             st.autoEat = !st.autoEat;
             GenData.markDirty();
             GeneratorModule.say("Auto eat " + (st.autoEat ? "ON" : "OFF"));
         }
-        while (toggleDig.wasPressed()) {
+        while (toggleDig.consumeClick()) {
             GenData.Store st = GenData.get();
             st.autoDig = !st.autoDig;
             GenData.markDirty();
             GeneratorModule.say("Auto dig " + (st.autoDig ? "ON" : "OFF"));
         }
-        while (toggleHud.wasPressed()) {
+        while (toggleHud.consumeClick()) {
             GenData.Store cfg = GenData.get();
             cfg.hudVisible = !cfg.hudVisible;
             GenData.markDirty();

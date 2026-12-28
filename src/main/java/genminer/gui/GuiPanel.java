@@ -5,13 +5,13 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.IntConsumer;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /** Zakładka głównego okna. Rysuje się w prostokącie (x, y, w, h) przy użyciu {@link Ui}. */
 public abstract class GuiPanel {
     public abstract String title();
 
-    public abstract void render(Ui ui, int x, int y, int w, int h, MinecraftClient c);
+    public abstract void render(Ui ui, int x, int y, int w, int h, Minecraft c);
 
     protected static void dirty() {
         GenData.markDirty();

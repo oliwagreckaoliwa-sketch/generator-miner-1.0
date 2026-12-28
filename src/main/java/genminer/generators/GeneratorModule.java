@@ -8,8 +8,8 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 /** Rejestruje wszystkie elementy moda: dane, bot, komendy, skróty, HUD, podświetlenia. */
 public final class GeneratorModule {
@@ -43,9 +43,9 @@ public final class GeneratorModule {
 
     /** Komunikat na czacie i toast. */
     public static void say(String msg) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
-            mc.player.sendMessage(Text.literal("\u00a76[Gen] \u00a7f" + msg), false);
+            mc.player.displayClientMessage(Component.literal("\u00a76[Gen] \u00a7f" + msg), false);
         }
         notifications.info(msg);
     }

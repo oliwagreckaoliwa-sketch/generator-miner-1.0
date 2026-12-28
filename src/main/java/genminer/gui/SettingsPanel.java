@@ -2,8 +2,8 @@ package genminer.gui;
 
 import genminer.generators.GenData;
 import genminer.generators.GeneratorModule;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.option.KeybindsScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 
 /** Zakładka "Settings": ruch, wygląd, HUD i podświetlenia. */
 public final class SettingsPanel extends GuiPanel {
@@ -16,7 +16,7 @@ public final class SettingsPanel extends GuiPanel {
     }
 
     @Override
-    public void render(Ui ui, int x, int y, int w, int h, MinecraftClient c) {
+    public void render(Ui ui, int x, int y, int w, int h, Minecraft c) {
         GenData.Store cfg = GenData.get();
         int off = ui.scrollBegin("settings", x, y, w, h, contentH);
         int cw = w - 8;
@@ -89,7 +89,7 @@ public final class SettingsPanel extends GuiPanel {
 
         int half = (cw - 8) / 2;
         ui.button("keys", x, cy, half, 18, "SHORTCUTS (CONTROLS)", Ui.Style.GHOST, true,
-                () -> c.setScreen(new KeybindsScreen(new MainScreen(), c.options)));
+                () -> c.setScreen(new KeyBindsScreen(new MainScreen(), c.options)));
         ui.button("savenow", x + half + 8, cy, half, 18, "SAVE NOW", Ui.Style.PRIMARY, true, () -> {
             cfg.sanitize();
             boolean ok = GenData.save();

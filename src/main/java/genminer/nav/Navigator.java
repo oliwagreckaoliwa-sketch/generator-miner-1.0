@@ -2,9 +2,9 @@ package genminer.nav;
 
 import java.util.Objects;
 import java.util.function.Supplier;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 
 /**
  * Wysokopoziomowa nawigacja: ustaw cel, wołaj {@link #tick} co tick klienta.
@@ -42,28 +42,28 @@ public final class Navigator {
         return goal != null;
     }
 
-    public void stop(MinecraftClient mc) {
+    public void stop(Minecraft mc) {
         goal = null;
         key = null;
         follower.clear();
         if (mc != null) follower.release(mc);
     }
 
-    public void release(MinecraftClient mc) {
+    public void release(Minecraft mc) {
         follower.release(mc);
     }
 
-    public Status tick(MinecraftClient mc, long tick) {
-        ClientPlayerEntity p = mc.player;
-        if (goal == null || p == null || mc.world == null) {
+    public Status tick(Minecraft mc, long tick) {
+        LocalPlayer p = mc.player;
+        if (goal == null || p == null || mc.level == null) {
             if (mc != null) follower.release(mc);
             return Status.IDLE;
         }
 
-        NavWorld w = McSource.navWorld(mc.world);
+        NavWorld w = McSource.navWorld(mc.level);
         BlockPos start = startCell(w, p);
 
-        boolean settled = p.isOnGround() || p.isTouchingWater() || p.isClimbing();
+        boolean settled = p.onGround() || p.isInWater() || p.onClimbable();
         if (settled && goal.isGoal(w, start.getX(), start.getY(), start.getZ())) {
             follower.release(mc);
             return Status.ARRIVED;
@@ -84,7 +84,7 @@ public final class Navigator {
                     follower.release(mc);
                     return Status.FAILED;
                 }
-                follower.set(r.nodes(), new net.minecraft.util.math.Vec3d(p.getX(), p.getY(), p.getZ()));
+                follower.set(r.nodes(), new net.minecraft.world.phys.Vec3(p.getX(), p.getY(), p.getZ()));
             }
         }
 
@@ -93,10 +93,10 @@ public final class Navigator {
     }
 
     /** Komórka stóp gracza; stojąc na niskim, pełnym bloku (farmland, soul sand) liczymy komórkę wyżej. */
-    private static BlockPos startCell(NavWorld w, ClientPlayerEntity p) {
-        BlockPos b = new BlockPos(net.minecraft.util.math.MathHelper.floor(p.getX()), net.minecraft.util.math.MathHelper.floor(p.getY() + 0.001), net.minecraft.util.math.MathHelper.floor(p.getZ()));
+    private static BlockPos startCell(NavWorld w, LocalPlayer p) {
+        BlockPos b = new BlockPos(net.minecraft.util.Mth.floor(p.getX()), net.minecraft.util.Mth.floor(p.getY() + 0.001), net.minecraft.util.Mth.floor(p.getZ()));
         int f = w.at(b.getX(), b.getY(), b.getZ());
-        if ((f & NavWorld.FLOOR) != 0 && (f & NavWorld.NOCOLL) == 0) return b.up();
+        if ((f & NavWorld.FLOOR) != 0 && (f & NavWorld.NOCOLL) == 0) return b.above();
         return b;
     }
 }

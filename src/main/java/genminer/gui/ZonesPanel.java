@@ -5,8 +5,8 @@ import genminer.generators.GenData;
 import genminer.generators.GeneratorBot;
 import genminer.generators.Zones;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 
 /** Zakładka "Zones": zaznaczanie miejsc z generatorami (strefy) zamiast pojedynczych bloków. */
 public final class ZonesPanel extends GuiPanel {
@@ -20,8 +20,8 @@ public final class ZonesPanel extends GuiPanel {
     }
 
     @Override
-    public void render(Ui ui, int x, int y, int w, int h, MinecraftClient c) {
-        boolean inWorld = c.world != null && c.player != null;
+    public void render(Ui ui, int x, int y, int w, int h, Minecraft c) {
+        boolean inWorld = c.level != null && c.player != null;
         String dim = inWorld ? GeneratorBot.dim(c) : "";
         List<GenData.Zone> zones = inWorld ? GenData.zonesFor(dim) : List.of();
         int off = ui.scrollBegin("zones", x, y, w, h, contentH);

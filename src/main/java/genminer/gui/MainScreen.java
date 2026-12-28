@@ -4,14 +4,14 @@ import genminer.generators.GenData;
 import genminer.generators.GeneratorBot;
 import genminer.generators.GeneratorModule;
 import genminer.keybinds.KeybindManager;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** Główne okno moda (G): sidebar z zakładkami i płynne animacje - ten sam design co AutoMiner Ultimate. */
 public final class MainScreen extends Screen {
@@ -31,7 +31,7 @@ public final class MainScreen extends Screen {
     public MainScreen() { this(lastTab); }
 
     public MainScreen(int tab) {
-        super(Text.literal("Generator Miner"));
+        super(Component.literal("Generator Miner"));
         this.tab = Math.max(0, Math.min(panels.length - 1, tab));
         lastTab = this.tab;
         ui.setAnim("open", 0f);
@@ -46,8 +46,8 @@ public final class MainScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        ui.begin(ctx, textRenderer, mouseX, mouseY);
+    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
+        ui.begin(ctx, font, mouseX, mouseY);
         float open = ui.anim("open", 1f, 9f);
         ctx.fill(0, 0, width, height, Draw.alpha(0xAA05060A, open));
 
@@ -59,16 +59,16 @@ public final class MainScreen extends Screen {
         ui.alpha = open;
         Draw.card(ctx, px, py, pw, ph, 8, Draw.PANEL, open);
         ui.text("GENERATOR MINER", px + 14, py + 10, ui.accent);
-        ui.text(NAMES[tab], px + 14 + textRenderer.getWidth("GENERATOR MINER") + 10, py + 10, Draw.MUTED);
+        ui.text(NAMES[tab], px + 14 + font.width("GENERATOR MINER") + 10, py + 10, Draw.MUTED);
 
         String st = GeneratorBot.statusText();
         int col = statusColor();
-        int pillW = textRenderer.getWidth(st) + 24;
+        int pillW = font.width(st) + 24;
         int pillX = px + pw - pillW - 32;
         ui.rect(pillX, py + 7, pillW, 14, 7, Draw.alpha(col, 0.22f));
         ui.rect(pillX + 6, py + 12, 4, 4, 2, col);
         ui.text(st, pillX + 14, py + 10, col);
-        ui.button("close", px + pw - 24, py + 6, 16, 16, "x", Ui.Style.GHOST, true, this::close);
+        ui.button("close", px + pw - 24, py + 6, 16, 16, "x", Ui.Style.GHOST, true, this::onClose);
         ui.rect(px + 8, py + 27, pw - 16, 1, 0, Draw.BORDER);
 
         int sx = px + 8;
@@ -91,9 +91,9 @@ public final class MainScreen extends Screen {
         int cw = pw - (8 + SIDEBAR_W + 10) - 10;
         int ch = ph - 34 - 10;
         int slide = Math.round((1f - te) * 16f);
-        panels[tab].render(ui, cx + slide, cy, cw - slide, ch, client);
+        panels[tab].render(ui, cx + slide, cy, cw - slide, ch, minecraft);
         ui.alpha = 1f;
-        GeneratorModule.notifications.render(ctx, textRenderer, width);
+        GeneratorModule.notifications.render(ctx, font, width);
     }
 
     static int statusColor() {
@@ -105,19 +105,19 @@ public final class MainScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (click.button() == 0 && ui.click(click.x(), click.y())) return true;
         return super.mouseClicked(click, doubled);
     }
 
     @Override
-    public boolean mouseDragged(Click click, double deltaX, double deltaY) {
+    public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
         if (ui.drag(click.x())) return true;
         return super.mouseDragged(click, deltaX, deltaY);
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
+    public boolean mouseReleased(MouseButtonEvent click) {
         ui.release();
         return super.mouseReleased(click);
     }
@@ -129,23 +129,23 @@ public final class MainScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         if (ui.key(input.key())) return true;
-        if (KeybindManager.openGui.matchesKey(input)) {
-            close();
+        if (KeybindManager.openGui.matches(input)) {
+            onClose();
             return true;
         }
         return super.keyPressed(input);
     }
 
     @Override
-    public boolean charTyped(CharInput input) {
-        String value = input.asString();
+    public boolean charTyped(CharacterEvent input) {
+        String value = input.codepointAsString();
         if (!value.isEmpty() && ui.charTyped(value.charAt(0))) return true;
         return super.charTyped(input);
     }
 
-    @Override public boolean shouldPause() { return false; }
+    @Override public boolean isPauseScreen() { return false; }
 
     @Override
     public void removed() { GenData.save(); }

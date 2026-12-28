@@ -6,7 +6,7 @@ import genminer.generators.GeneratorBot;
 import genminer.gui.Draw;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /** Model HUD: linie tekstu ze stanem bota. */
 public final class GenHud {
@@ -20,7 +20,7 @@ public final class GenHud {
 
     private GenHud() {}
 
-    public static List<Line> lines(MinecraftClient c) {
+    public static List<Line> lines(Minecraft c) {
         GenData.Store cfg = GenData.get();
         List<Line> out = new ArrayList<>();
         out.add(new Line("GENERATOR MINER", Draw.accent(cfg.accentIndex)));
@@ -33,7 +33,7 @@ public final class GenHud {
         out.add(new Line("STATUS: " + GeneratorBot.statusText(), col));
 
         int ready = GeneratorBot.readyCount(c);
-        int zones = c.world == null ? 0 : GenData.zonesFor(GeneratorBot.dim(c)).size();
+        int zones = c.level == null ? 0 : GenData.zonesFor(GeneratorBot.dim(c)).size();
         out.add(Line.GAP);
         out.add(new Line("Ready blocks: " + ready, ready > 0 ? Draw.ON : Draw.TEXT));
         out.add(new Line("Zones: " + zones, Draw.TEXT));
@@ -43,7 +43,7 @@ public final class GenHud {
         out.add(new Line("Tool: " + (pct >= 0 ? pct + "%" : "NONE"),
                 pct < 0 ? Draw.MUTED : pct < 15 ? Draw.WARN : Draw.TEXT));
         if (cfg.autoEat && c.player != null) {
-            int food = c.player.getHungerManager().getFoodLevel();
+            int food = c.player.getFoodData().getFoodLevel();
             out.add(new Line("Food: " + food + "/20", food <= cfg.eatBelow ? Draw.WARN : Draw.TEXT));
         }
         if (GeneratorBot.repairSuspended()) out.add(new Line("REPAIR SUSPENDED", Draw.WARN));

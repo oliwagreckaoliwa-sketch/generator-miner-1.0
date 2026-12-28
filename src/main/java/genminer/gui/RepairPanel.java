@@ -4,7 +4,7 @@ import genminer.generators.GenActions;
 import genminer.generators.GenData;
 import genminer.generators.GeneratorBot;
 import genminer.generators.GeneratorModule;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /** Zakładka "Auto Repair": kowadło, progi naprawy i dopasowanie przycisku w menu serwera. */
 public final class RepairPanel extends GuiPanel {
@@ -17,9 +17,9 @@ public final class RepairPanel extends GuiPanel {
     }
 
     @Override
-    public void render(Ui ui, int x, int y, int w, int h, MinecraftClient c) {
+    public void render(Ui ui, int x, int y, int w, int h, Minecraft c) {
         GenData.Store cfg = GenData.get();
-        boolean inWorld = c.world != null && c.player != null;
+        boolean inWorld = c.level != null && c.player != null;
         String dim = inWorld ? GeneratorBot.dim(c) : "";
         boolean anvil = GenData.hasAnvil(dim);
         int off = ui.scrollBegin("repair", x, y, w, h, contentH);

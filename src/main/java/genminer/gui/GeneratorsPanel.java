@@ -4,8 +4,8 @@ import genminer.generators.GenActions;
 import genminer.generators.GenData;
 import genminer.generators.GeneratorBot;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 
 /** Zakładka "Generators": zaznaczanie generatorów i lista z podglądem gotowości. */
 public final class GeneratorsPanel extends GuiPanel {
@@ -20,8 +20,8 @@ public final class GeneratorsPanel extends GuiPanel {
     }
 
     @Override
-    public void render(Ui ui, int x, int y, int w, int h, MinecraftClient c) {
-        boolean inWorld = c.world != null && c.player != null;
+    public void render(Ui ui, int x, int y, int w, int h, Minecraft c) {
+        boolean inWorld = c.level != null && c.player != null;
         String dim = inWorld ? GeneratorBot.dim(c) : "";
         List<GenData.Entry> list = inWorld ? GenData.forDim(dim) : List.of();
         int off = ui.scrollBegin("gens", x, y, w, h, contentH);

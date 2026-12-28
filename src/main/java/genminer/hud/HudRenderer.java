@@ -6,9 +6,9 @@ import genminer.gui.Draw;
 import genminer.gui.MainScreen;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 
 /** Rysuje HUD i powiadomienia podczas normalnej gry. */
 public final class HudRenderer {
@@ -19,38 +19,38 @@ public final class HudRenderer {
 
     public static void register() {
         HudRenderCallback.EVENT.register((ctx, tickCounter) -> {
-            MinecraftClient c = MinecraftClient.getInstance();
-            if (c.player == null || c.world == null || c.options.hudHidden) return;
-            if (c.currentScreen instanceof MainScreen) return; // menu rysuje własne powiadomienia
+            Minecraft c = Minecraft.getInstance();
+            if (c.player == null || c.level == null || c.options.hideGui) return;
+            if (c.screen instanceof MainScreen) return; // menu rysuje własne powiadomienia
             GenData.Store cfg = GenData.get();
-            TextRenderer tr = c.textRenderer;
+            Font tr = c.font;
             if (cfg.hudVisible) {
                 draw(ctx, tr, GenHud.lines(c), cfg.hudX, cfg.hudY, (float) cfg.hudScale, (float) cfg.hudOpacity);
             }
-            GeneratorModule.notifications.render(ctx, tr, ctx.getScaledWindowWidth());
+            GeneratorModule.notifications.render(ctx, tr, ctx.guiWidth());
         });
     }
 
-    public static int[] measure(TextRenderer tr, List<GenHud.Line> lines, float scale) {
+    public static int[] measure(Font tr, List<GenHud.Line> lines, float scale) {
         int w = 0;
         int h = PAD * 2;
         for (GenHud.Line l : lines) {
             if (l.gap()) {
                 h += 5;
             } else {
-                w = Math.max(w, tr.getWidth(l.text()));
+                w = Math.max(w, tr.width(l.text()));
                 h += LINE_H;
             }
         }
         return new int[] {(int) ((w + PAD * 2) * scale), (int) (h * scale)};
     }
 
-    public static void draw(DrawContext ctx, TextRenderer tr, List<GenHud.Line> lines,
+    public static void draw(GuiGraphics ctx, Font tr, List<GenHud.Line> lines,
                             int x, int y, float scale, float opacity) {
         int[] size = measure(tr, lines, 1f);
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate((float) x, (float) y);
-        ctx.getMatrices().scale(scale, scale);
+        ctx.pose().pushMatrix();
+        ctx.pose().translate((float) x, (float) y);
+        ctx.pose().scale(scale, scale);
         Draw.card(ctx, 0, 0, size[0], size[1], 5, 0xFF111317, opacity);
         int yy = PAD;
         for (GenHud.Line l : lines) {
@@ -58,9 +58,9 @@ public final class HudRenderer {
                 yy += 5;
                 continue;
             }
-            ctx.drawText(tr, l.text(), PAD, yy, Draw.alpha(l.color(), Math.min(1f, opacity + 0.25f)), false);
+            ctx.drawString(tr, l.text(), PAD, yy, Draw.alpha(l.color(), Math.min(1f, opacity + 0.25f)), false);
             yy += LINE_H;
         }
-        ctx.getMatrices().popMatrix();
+        ctx.pose().popMatrix();
     }
 }

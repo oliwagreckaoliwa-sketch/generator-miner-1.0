@@ -7,8 +7,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.IntConsumer;
@@ -20,8 +19,8 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.lit
 public final class GenCommands {
     private GenCommands() {}
 
-    private static MinecraftClient mc() {
-        return MinecraftClient.getInstance();
+    private static Minecraft mc() {
+        return Minecraft.getInstance();
     }
 
     public static void register(CommandDispatcher<FabricClientCommandSource> d) {
@@ -152,7 +151,7 @@ public final class GenCommands {
     }
 
     private static int zoneList() {
-        MinecraftClient mc = mc();
+        Minecraft mc = mc();
         java.util.List<GenData.Zone> zs = GenData.zonesFor(GeneratorBot.dim(mc));
         if (zs.isEmpty()) {
             GeneratorModule.say("Brak stref. Użyj /gen zone pos1, pos2 (drugi róg tworzy strefę) albo /gen zone auto <promień>.");
@@ -176,7 +175,7 @@ public final class GenCommands {
     }
 
     private static int list() {
-        MinecraftClient mc = mc();
+        Minecraft mc = mc();
         String dim = GeneratorBot.dim(mc);
         int total = 0, ready = 0;
         for (GenData.Entry e : GenData.forDim(dim)) {
