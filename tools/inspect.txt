@@ -1,11 +1,11 @@
-grep ^net/fabricmc/fabric/api/client/rendering/v1/
-grep ^net/minecraft/client/renderer/.*(Outline|Shape|Line|Gizmo|Debug)
-grep ^net/minecraft/gizmos|Gizmo
-javap -public net.minecraft.client.input.KeyEvent
-javap -public net.minecraft.client.input.MouseButtonEvent
-javap -public net.minecraft.client.input.CharacterEvent
-javap -public net.minecraft.client.gui.components.events.GuiEventListener
-javap -public net.minecraft.client.Camera
-javap -public net.minecraft.client.renderer.GameRenderer
-javap -public net.minecraft.client.Options
-javap -public net.minecraft.client.Minecraft
+javap -public net.minecraft.gizmos.Gizmos
+javap -public net.minecraft.gizmos.GizmoStyle
+javap -public net.minecraft.gizmos.GizmoProperties
+javap -public net.minecraft.gizmos.CuboidGizmo
+javap -public net.minecraft.gizmos.LineGizmo
+javap -public net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
+javap -public net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents$BeforeGizmos
+javap -public net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
+javap -public net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext
+javap -public net.minecraft.client.player.LocalPlayer
+javap -public net.minecraft.world.entity.player.Player
