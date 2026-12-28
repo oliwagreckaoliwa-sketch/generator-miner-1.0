@@ -33,14 +33,14 @@ public final class DashboardPanel extends GuiPanel {
                         GeneratorBot.stop(c, "Stop.");
                     } else {
                         GeneratorBot.start(c);
-                        if (GeneratorBot.isRunning()) c.setScreen(null);
+                        if (GeneratorBot.isRunning()) c.gui.setScreen(null);
                     }
                 });
         ui.button("repairnow", x + bigW + 8, cy, cw - bigW - 8, 30, "REPAIR NOW", Ui.Style.GHOST,
                 active && (anvil || !cfg.repairCommand.isBlank()), () -> {
                     if (GeneratorBot.requestRepair(c)) {
                         GeneratorModule.notifications.info("Repair requested");
-                        c.setScreen(null);
+                        c.gui.setScreen(null);
                     }
                 });
         cy += 40;
@@ -109,14 +109,14 @@ public final class DashboardPanel extends GuiPanel {
         int third = (cw - 16) / 3;
         ui.button("q-add", x, cy, third, 22, "AUTO ZONE", Ui.Style.PRIMARY, c.level != null, () -> {
             GenActions.autoZone(8);
-            c.setScreen(null);
+            c.gui.setScreen(null);
         });
         ui.button("q-anvil", x + third + 8, cy, third, 22, "SET ANVIL", Ui.Style.PRIMARY, c.level != null, () -> {
             GenActions.setAnvil();
-            c.setScreen(null);
+            c.gui.setScreen(null);
         });
         ui.button("q-gens", x + (third + 8) * 2, cy, third, 22, "ZONES >", Ui.Style.GHOST, true,
-                () -> c.setScreen(new MainScreen(1)));
+                () -> c.gui.setScreen(new MainScreen(1)));
         cy += 30;
 
         ui.text("Shortcuts: G menu | H start / stop | all keys: Options > Controls", x + 2, cy, Draw.MUTED);

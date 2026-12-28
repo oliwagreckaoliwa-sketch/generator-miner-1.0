@@ -30,7 +30,7 @@ public final class Highlights {
     public static void register() {
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
             Minecraft c = Minecraft.getInstance();
-            if (c.level == null || c.player == null || c.screen != null) return;
+            if (c.level == null || c.player == null || c.gui.screen() != null) return;
             GenData.Store cfg = GenData.get();
             if (!cfg.showHighlights) return;
             MultiBufferSource consumers = ctx.consumers();

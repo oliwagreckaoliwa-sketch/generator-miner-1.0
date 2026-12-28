@@ -89,7 +89,7 @@ public final class SettingsPanel extends GuiPanel {
 
         int half = (cw - 8) / 2;
         ui.button("keys", x, cy, half, 18, "SHORTCUTS (CONTROLS)", Ui.Style.GHOST, true,
-                () -> c.setScreen(new KeyBindsScreen(new MainScreen(), c.options)));
+                () -> c.gui.setScreen(new KeyBindsScreen(new MainScreen(), c.options)));
         ui.button("savenow", x + half + 8, cy, half, 18, "SAVE NOW", Ui.Style.PRIMARY, true, () -> {
             cfg.sanitize();
             boolean ok = GenData.save();

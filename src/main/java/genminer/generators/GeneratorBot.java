@@ -17,7 +17,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -184,7 +184,7 @@ public final class GeneratorBot {
 
         boolean menuState = state == State.OPEN_MENU || state == State.CLICK_REPAIR
                 || state == State.CLOSE_MENU || state == State.VERIFY || state == State.WAIT_CMD;
-        if (mc.screen != null && !menuState) {
+        if (mc.gui.screen() != null && !menuState) {
             nav.release(mc);
             mc.options.keyUse.setDown(false);
             return;
@@ -447,7 +447,7 @@ public final class GeneratorBot {
             p.getInventory().setSelectedSlot(slot);
         } else {
             // jabłko w głównym ekwipunku: wymień je z aktualnie wybranym slotem paska (po jedzeniu wymieniamy z powrotem)
-            mc.gameMode.handleInventoryMouseClick(p.inventoryMenu.containerId, slot, eatPrevSlot, ClickType.SWAP, p);
+            mc.gameMode.handleContainerInput(p.inventoryMenu.containerId, slot, eatPrevSlot, ContainerInput.SWAP, p);
             eatSwapSlot = slot;
         }
         eatTicks = 0;
@@ -511,7 +511,7 @@ public final class GeneratorBot {
         LocalPlayer p = mc.player;
         if (p == null) return;
         if (eatSwapSlot >= 0 && mc.gameMode != null) {
-            mc.gameMode.handleInventoryMouseClick(p.inventoryMenu.containerId, eatSwapSlot, eatPrevSlot, ClickType.SWAP, p);
+            mc.gameMode.handleContainerInput(p.inventoryMenu.containerId, eatSwapSlot, eatPrevSlot, ContainerInput.SWAP, p);
         }
         if (eatPrevSlot >= 0) p.getInventory().setSelectedSlot(eatPrevSlot);
         eatSwapSlot = -1;
@@ -551,7 +551,7 @@ public final class GeneratorBot {
     }
 
     private static void waitCmd(Minecraft mc) {
-        if (mc.screen instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu) {
+        if (mc.gui.screen() instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu) {
             state = State.CLICK_REPAIR;
             timer = GenData.get().menuDelayTicks;
             return;
@@ -592,7 +592,7 @@ public final class GeneratorBot {
 
     private static void openMenu(Minecraft mc) {
         LocalPlayer p = mc.player;
-        if (mc.screen instanceof AbstractContainerScreen<?> && p.containerMenu != p.inventoryMenu) {
+        if (mc.gui.screen() instanceof AbstractContainerScreen<?> && p.containerMenu != p.inventoryMenu) {
             state = State.CLICK_REPAIR;
             timer = GenData.get().menuDelayTicks;
             return;
@@ -613,7 +613,7 @@ public final class GeneratorBot {
 
     private static void clickRepair(Minecraft mc) {
         LocalPlayer p = mc.player;
-        if (!(mc.screen instanceof AbstractContainerScreen<?>)) {
+        if (!(mc.gui.screen() instanceof AbstractContainerScreen<?>)) {
             state = State.VERIFY; // menu zamknęło się samo
             timer = 15;
             return;
@@ -626,14 +626,14 @@ public final class GeneratorBot {
             fail(mc, "Nie znaleziono slotu naprawy. Ustaw /gen set keyword <tekst> albo /gen set slot <numer> (numery są wyżej na czacie).");
             return;
         }
-        mc.gameMode.handleInventoryMouseClick(h.containerId, slot, 0, ClickType.PICKUP, p);
+        mc.gameMode.handleContainerInput(h.containerId, slot, 0, ContainerInput.PICKUP, p);
         timer = 10;
         state = State.CLOSE_MENU;
     }
 
     private static void closeMenu(Minecraft mc) {
         if (timer-- > 0) return;
-        if (mc.screen != null) mc.player.closeContainer();
+        if (mc.gui.screen() != null) mc.player.closeContainer();
         state = State.VERIFY;
         timer = 15;
     }
@@ -655,7 +655,7 @@ public final class GeneratorBot {
     private static void fail(Minecraft mc, String msg) {
         GeneratorModule.say(msg);
         repairSuspended = true;
-        if (mc.screen != null && mc.player != null) mc.player.closeContainer();
+        if (mc.gui.screen() != null && mc.player != null) mc.player.closeContainer();
         state = State.IDLE;
     }
 

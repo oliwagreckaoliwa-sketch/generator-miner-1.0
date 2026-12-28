@@ -5,7 +5,7 @@ import genminer.gui.Draw;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Powiadomienia (toasty) rysowane na HUD i w menu moda - ten sam wygląd co w AutoMiner Ultimate. */
 public final class NotificationManager {
@@ -64,7 +64,7 @@ public final class NotificationManager {
         push(t, Type.ERROR);
     }
 
-    public synchronized void render(GuiGraphics ctx, Font tr, int screenW) {
+    public synchronized void render(GuiGraphicsExtractor ctx, Font tr, int screenW) {
         if (notes.isEmpty()) return;
         long now = System.currentTimeMillis();
         long life = (long) (GenData.get().notificationSeconds * 1000);
@@ -82,7 +82,7 @@ public final class NotificationManager {
             int yy = y - (int) ((1f - in) * 14);
             Draw.card(ctx, x, yy, w, h, 5, Draw.PANEL, a);
             Draw.round(ctx, x + 1, yy + 4, 3, h - 8, 1, Draw.alpha(n.type.color, a));
-            ctx.drawString(tr, n.text, x + 12, yy + 6, Draw.alpha(Draw.TEXT, a), false);
+            ctx.text(tr, n.text, x + 12, yy + 6, Draw.alpha(Draw.TEXT, a), false);
             y += h + 4;
         }
     }

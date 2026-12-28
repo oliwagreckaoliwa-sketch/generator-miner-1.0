@@ -6,7 +6,7 @@ import genminer.generators.GenData;
 import genminer.generators.GeneratorBot;
 import genminer.generators.GeneratorModule;
 import genminer.gui.MainScreen;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -31,7 +31,7 @@ public final class KeybindManager {
     private KeybindManager() {}
 
     private static KeyMapping reg(String id, int key) {
-        return KeyBindingHelper.registerKeyBinding(new KeyMapping(id, InputConstants.Type.KEYSYM, key, CATEGORY));
+        return KeyMappingHelper.registerKeyMapping(new KeyMapping(id, InputConstants.Type.KEYSYM, key, CATEGORY));
     }
 
     public static void register() {
@@ -50,8 +50,8 @@ public final class KeybindManager {
 
     public static void tick(Minecraft c) {
         boolean inGame = c.player != null && c.level != null;
-        boolean free = inGame && c.screen == null;
-        while (openGui.consumeClick()) { if (free) c.setScreen(new MainScreen()); }
+        boolean free = inGame && c.gui.screen() == null;
+        while (openGui.consumeClick()) { if (free) c.gui.setScreen(new MainScreen()); }
         while (toggleBot.consumeClick()) { if (inGame) GeneratorBot.toggle(c); }
         while (addBlock.consumeClick()) { if (free) GenActions.add(); }
         while (removeBlock.consumeClick()) { if (free) GenActions.remove(); }

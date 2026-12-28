@@ -42,11 +42,11 @@ public final class RepairPanel extends GuiPanel {
         int half = (iw - 8) / 2;
         ui.button("r-anvil", ix, cy + 34, half, 16, "SET ANVIL (LOOKED)", Ui.Style.PRIMARY, inWorld, () -> {
             GenActions.setAnvil();
-            c.setScreen(null);
+            c.gui.setScreen(null);
         });
         ui.button("r-test", ix + half + 8, cy + 34, half, 16, "REPAIR NOW", Ui.Style.GHOST,
                 GeneratorBot.isRunning() && (anvil || !cfg.repairCommand.isBlank()), () -> {
-                    if (GeneratorBot.requestRepair(c)) c.setScreen(null);
+                    if (GeneratorBot.requestRepair(c)) c.gui.setScreen(null);
                 });
         cy += 64;
 

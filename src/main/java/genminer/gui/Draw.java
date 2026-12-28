@@ -1,6 +1,6 @@
 package genminer.gui;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Proste, tanie w renderowaniu prymitywy do nowoczesnego, ciemnego interfejsu. */
 public final class Draw {
@@ -34,7 +34,7 @@ public final class Draw {
     }
 
     /** Wypelniony prostokat z zaokraglonymi rogami (rozłączne paski, bez nakladania). */
-    public static void round(GuiGraphics c, int x, int y, int w, int h, int r, int color) {
+    public static void round(GuiGraphicsExtractor c, int x, int y, int w, int h, int r, int color) {
         if (w <= 0 || h <= 0 || ((color >>> 24) & 255) == 0) return;
         r = Math.min(r, Math.min(w, h) / 2);
         if (r <= 0) {
@@ -50,7 +50,7 @@ public final class Draw {
         }
     }
 
-    public static void card(GuiGraphics c, int x, int y, int w, int h, int r, int fill, float a) {
+    public static void card(GuiGraphicsExtractor c, int x, int y, int w, int h, int r, int fill, float a) {
         round(c, x + 1, y + 2, w, h, r, alpha(0x55000000, a));
         round(c, x, y, w, h, r, alpha(BORDER, a));
         round(c, x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), alpha(fill, a));

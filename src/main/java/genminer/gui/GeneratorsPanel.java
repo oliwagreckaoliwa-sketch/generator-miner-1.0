@@ -37,11 +37,11 @@ public final class GeneratorsPanel extends GuiPanel {
         int half = (iw - 8) / 2;
         ui.button("g-add", ix, cy + 8, half, 22, "ADD LOOKED BLOCK", Ui.Style.PRIMARY, inWorld, () -> {
             GenActions.add();
-            c.setScreen(null);
+            c.gui.setScreen(null);
         });
         ui.button("g-scan", ix + half + 8, cy + 8, half, 22, "SCAN SAME TYPE", Ui.Style.PRIMARY, inWorld, () -> {
             GenActions.scan(scanRadius);
-            c.setScreen(null);
+            c.gui.setScreen(null);
         });
         ui.stepper("g-rad", ix, cy + 40, iw, "Scan radius (blocks)", String.valueOf(scanRadius),
                 () -> scanRadius = Math.max(1, scanRadius - 1), () -> scanRadius = Math.min(24, scanRadius + 1));

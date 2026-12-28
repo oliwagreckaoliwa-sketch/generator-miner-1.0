@@ -1,17 +1,11 @@
-javap -public net.minecraft.client.gui.GuiGraphicsExtractor
-javap -public net.minecraft.client.gui.screens.Screen
-javap -public net.minecraft.client.KeyMapping
-javap -public net.minecraft.client.KeyMapping$Category
-javap -public net.minecraft.world.inventory.ContainerInput
-javap -public net.minecraft.client.multiplayer.MultiPlayerGameMode
-javap -public net.minecraft.client.gui.Gui
-javap -public net.fabricmc.fabric.api.client.command.v2.ClientCommands
-javap -public net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
-javap -public net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
-javap -public net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
-javap -public net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents
-javap -public net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext
-grep ^net/minecraft/client/input/
-grep ^net/minecraft/client/renderer/(ShapeRenderer|rendertype/RenderTypes|RenderType)
-grep ^net/minecraft/client/renderer/(MultiBufferSource|SubmitNodeCollector|state/)
-# rerun
+grep ^net/fabricmc/fabric/api/client/rendering/v1/
+grep ^net/minecraft/client/renderer/.*(Outline|Shape|Line|Gizmo|Debug)
+grep ^net/minecraft/gizmos|Gizmo
+javap -public net.minecraft.client.input.KeyEvent
+javap -public net.minecraft.client.input.MouseButtonEvent
+javap -public net.minecraft.client.input.CharacterEvent
+javap -public net.minecraft.client.gui.components.events.GuiEventListener
+javap -public net.minecraft.client.Camera
+javap -public net.minecraft.client.renderer.GameRenderer
+javap -public net.minecraft.client.Options
+javap -public net.minecraft.client.Minecraft

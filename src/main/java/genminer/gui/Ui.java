@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -23,7 +23,7 @@ public final class Ui {
 
     private record Region(String id, int x, int y, int w, int h) {}
 
-    public GuiGraphics ctx;
+    public GuiGraphicsExtractor ctx;
     public Font tr;
     public int mx;
     public int my;
@@ -51,7 +51,7 @@ public final class Ui {
     private int activeScrollY;
     private int activeScrollW;
 
-    public void begin(GuiGraphics ctx, Font tr, int mx, int my) {
+    public void begin(GuiGraphicsExtractor ctx, Font tr, int mx, int my) {
         this.ctx = ctx;
         this.tr = tr;
         this.mx = mx;
@@ -111,7 +111,7 @@ public final class Ui {
     public void text(String s, int x, int y, int color) {
         int c = col(color);
         if (((c >>> 24) & 0xFF) < 8) return;
-        ctx.drawString(tr, s, x, y, c, false);
+        ctx.text(tr, s, x, y, c, false);
     }
 
     public void textC(String s, int cx, int y, int color) {
@@ -128,7 +128,7 @@ public final class Ui {
         ctx.pose().pushMatrix();
         ctx.pose().translate((float) x, (float) y);
         ctx.pose().scale(sc, sc);
-        ctx.drawString(tr, s, 0, 0, c, false);
+        ctx.text(tr, s, 0, 0, c, false);
         ctx.pose().popMatrix();
     }
 

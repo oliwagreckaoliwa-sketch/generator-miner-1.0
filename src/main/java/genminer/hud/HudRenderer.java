@@ -5,10 +5,11 @@ import genminer.generators.GeneratorModule;
 import genminer.gui.Draw;
 import genminer.gui.MainScreen;
 import java.util.List;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Rysuje HUD i powiadomienia podczas normalnej gry. */
 public final class HudRenderer {
@@ -18,10 +19,10 @@ public final class HudRenderer {
     private HudRenderer() {}
 
     public static void register() {
-        HudRenderCallback.EVENT.register((ctx, tickCounter) -> {
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("genminer", "hud"), (ctx, tickCounter) -> {
             Minecraft c = Minecraft.getInstance();
             if (c.player == null || c.level == null || c.options.hideGui) return;
-            if (c.screen instanceof MainScreen) return; // menu rysuje własne powiadomienia
+            if (c.gui.screen() instanceof MainScreen) return; // menu rysuje własne powiadomienia
             GenData.Store cfg = GenData.get();
             Font tr = c.font;
             if (cfg.hudVisible) {
@@ -45,7 +46,7 @@ public final class HudRenderer {
         return new int[] {(int) ((w + PAD * 2) * scale), (int) (h * scale)};
     }
 
-    public static void draw(GuiGraphics ctx, Font tr, List<GenHud.Line> lines,
+    public static void draw(GuiGraphicsExtractor ctx, Font tr, List<GenHud.Line> lines,
                             int x, int y, float scale, float opacity) {
         int[] size = measure(tr, lines, 1f);
         ctx.pose().pushMatrix();
@@ -58,7 +59,7 @@ public final class HudRenderer {
                 yy += 5;
                 continue;
             }
-            ctx.drawString(tr, l.text(), PAD, yy, Draw.alpha(l.color(), Math.min(1f, opacity + 0.25f)), false);
+            ctx.text(tr, l.text(), PAD, yy, Draw.alpha(l.color(), Math.min(1f, opacity + 0.25f)), false);
             yy += LINE_H;
         }
         ctx.pose().popMatrix();

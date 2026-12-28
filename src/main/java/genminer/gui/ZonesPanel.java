@@ -38,7 +38,7 @@ public final class ZonesPanel extends GuiPanel {
         ui.card(x, cy, cw, 66);
         ui.button("z-auto", ix, cy + 8, iw, 22, "AUTO ZONE (SAME BLOCKS AROUND)", Ui.Style.PRIMARY, inWorld, () -> {
             GenActions.autoZone(autoRadius);
-            c.setScreen(null);
+            c.gui.setScreen(null);
         });
         ui.stepper("z-rad", ix, cy + 40, iw, "Search radius (blocks)", String.valueOf(autoRadius),
                 () -> autoRadius = Math.max(1, autoRadius - 1), () -> autoRadius = Math.min(24, autoRadius + 1));

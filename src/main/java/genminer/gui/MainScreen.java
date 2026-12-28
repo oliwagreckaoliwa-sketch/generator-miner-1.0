@@ -4,7 +4,7 @@ import genminer.generators.GenData;
 import genminer.generators.GeneratorBot;
 import genminer.generators.GeneratorModule;
 import genminer.keybinds.KeybindManager;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -46,7 +46,7 @@ public final class MainScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
         ui.begin(ctx, font, mouseX, mouseY);
         float open = ui.anim("open", 1f, 9f);
         ctx.fill(0, 0, width, height, Draw.alpha(0xAA05060A, open));
