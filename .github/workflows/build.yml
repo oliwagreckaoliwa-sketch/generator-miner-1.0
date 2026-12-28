@@ -18,11 +18,11 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 9.2.0
+          gradle-version: 9.5.1
 
       - name: Build
         shell: bash
@@ -36,19 +36,19 @@ jobs:
       - name: Upload mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: generator-miner-1.21.11
+          name: generator-miner-26.2
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
 
       - name: Publish latest JAR as GitHub Release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/mc-26.2'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           JAR=$(ls build/libs/*.jar | grep -v -- '-sources' | head -1)
-          cp "$JAR" generator-miner-1.21.11.jar
-          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create latest generator-miner-1.21.11.jar --title "Generator Miner (latest build)" \
-            --notes "Automatyczny build z gałęzi main, commit ${GITHUB_SHA::7}. Wymaga Fabric Loader + Fabric API, Minecraft 1.21.11." --target "$GITHUB_SHA"
+          cp "$JAR" generator-miner-26.2.jar
+          gh release delete latest-26.2 --yes --cleanup-tag 2>/dev/null || true
+          gh release create latest-26.2 generator-miner-26.2.jar --title "Generator Miner 26.2 (latest build)" \
+            --notes "Automatyczny build z gałęzi main, commit ${GITHUB_SHA::7}. Wymaga Fabric Loader + Fabric API, Minecraft 26.2." --target "$GITHUB_SHA"
