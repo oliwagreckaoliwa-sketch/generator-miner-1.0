@@ -14,3 +14,4 @@ javap -public net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderConte
 grep ^net/minecraft/client/input/
 grep ^net/minecraft/client/renderer/(ShapeRenderer|rendertype/RenderTypes|RenderType)
 grep ^net/minecraft/client/renderer/(MultiBufferSource|SubmitNodeCollector|state/)
+# rerun

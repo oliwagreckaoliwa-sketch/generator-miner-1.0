@@ -45,6 +45,7 @@ jobs:
               *) ;;
             esac
           done < tools/inspect.txt
+          exit 0
       - name: Publish results
         shell: bash
         run: |
