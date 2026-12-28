@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-12-28
+- Przywrócono zmiany z 2026-12-23 (anulowano cofnięcie z 12-24): poprawka migotania, skan najbliższych bloków, drugi róg tworzy strefę, start samymi strefami, auto eat.
+- Auto eat i auto dig jako przełączniki: Settings, przyciski na Dashboardzie, komendy `/gen eat [true|false]`, `/gen dig [true|false]`, skróty (bez przypisania).
+- Pole "Repair command" w zakładce Auto Repair (`/gen set repaircmd <komenda>` / `clear`): bot wysyła komendę zamiast iść do kowadła; jeśli otworzy menu, klika slot naprawy (słowo kluczowe/slot).
+- Auto dig (domyślnie wyłączony): bot sam kopie gotowe bloki w zasięgu partiami po N (domyślnie 3, `/gen set digbatch`), potem szuka następnej partii. Stan DIGGING.
+
 ## 2026-12-23
 - Naprawa migotania WAITING FOR YOU <-> WALKING: cel nawigacji z zapasem 0,6 bloku, histereza w AT_GEN, przełączanie na inny blok w zasięgu.
 - Wykrywanie bloków nad graczem/wyżej: skan stref zachowuje 1500 najbliższych oczom bloków (było 3000 pierwszych w kolejności x,y,z), dystans liczony od oczu, bot najpierw sprawdza bloki już w zasięgu.

@@ -1,5 +1,8 @@
 # TODO
 
+- [ ] Test w grze: auto dig (czy kopie po 3, czy zasięg/celowanie są poprawne, czy serwer akceptuje)
+- [ ] Test w grze: komenda naprawy (czy serwer odpowiada menu czy naprawia od razu)
+
 - [ ] Test w grze: czy zniknęło migotanie WAITING FOR YOU <-> WALKING (jeśli nie: opisać kiedy występuje)
 - [ ] Test w grze: bloki nad graczem / wyżej - czy bot je łapie; auto eat (złote jabłko z paska i z ekwipunku)
 - [ ] Test stref w grze: AUTO ZONE, róg 1 -> róg 2 (tworzy od razu), róg 1 drugi raz (anuluje)

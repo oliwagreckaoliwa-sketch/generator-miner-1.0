@@ -14,3 +14,6 @@
 - 2026-12-23: Skan stref trzyma 1500 NAJBLIŻSZYCH oczom bloków (kopiec), a nie pierwsze w kolejności skanowania.
 - 2026-12-23: Auto eat używa interactItem (bez klikania w blok) + przytrzymanego klawisza użycia; jabłko z głównego ekwipunku wymieniane slotem paska i wymieniane z powrotem.
 - 2026-12-23: Drugi róg tworzy strefę natychmiast; róg 1 (lub ten sam blok jako róg 2) przy ustawionym rogu 1 = anulowanie.
+- 2026-12-28: Użytkownik kazał wrócić do nowej wersji (z 12-23); wpisy z 12-24 o cofnięciu są nieaktualne.
+- 2026-12-28: Naprawa komendą ma pierwszeństwo przed kowadłem, gdy pole komendy jest niepuste; kowadło nie jest wtedy wymagane.
+- 2026-12-28: Auto dig = partia do N (domyślnie 3) najbliższych widocznych bloków w zasięgu, kopanych po kolei zwykłym kopaniem (updateBlockBreakingProgress); domyślnie wyłączony.
