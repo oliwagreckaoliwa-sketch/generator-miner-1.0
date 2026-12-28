@@ -62,6 +62,12 @@ public final class GenCommands {
                             GenData.get().autoEat = com.mojang.brigadier.arguments.BoolArgumentType.getBool(c, "v");
                             return done("auto eat = " + GenData.get().autoEat);
                         })))
+                .then(literal("fly")
+                        .executes(c -> toggleFlag("Elytra flight", () -> GenData.get().autoFly = !GenData.get().autoFly, () -> GenData.get().autoFly))
+                        .then(argument("v", com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c -> {
+                            GenData.get().autoFly = com.mojang.brigadier.arguments.BoolArgumentType.getBool(c, "v");
+                            return done("elytra flight = " + GenData.get().autoFly);
+                        })))
                 .then(literal("dig")
                         .executes(c -> toggleFlag("Auto dig", () -> GenData.get().autoDig = !GenData.get().autoDig, () -> GenData.get().autoDig))
                         .then(argument("v", com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c -> {
@@ -79,6 +85,8 @@ public final class GenCommands {
                         .then(bool("face", v -> GenData.get().faceGenerator = v))
                         .then(bool("repair", v -> GenData.get().repairEnabled = v))
                         .then(num("digbatch", 1, 9, v -> GenData.get().digBatch = v))
+                        .then(num("flydist", 10, 400, v -> GenData.get().flyMinDistance = v))
+                        .then(bool("flyzones", v -> GenData.get().flyBetweenZones = v))
                         .then(literal("repaircmd")
                                 .then(literal("clear").executes(c -> {
                                     GenData.get().repairCommand = "";

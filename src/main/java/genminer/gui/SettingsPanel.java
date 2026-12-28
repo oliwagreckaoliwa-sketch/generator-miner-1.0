@@ -27,7 +27,7 @@ public final class SettingsPanel extends GuiPanel {
 
         section(ui, "Movement", x + 2, cy);
         cy += 14;
-        int rows = 8;
+        int rows = 11;
         ui.card(x, cy, cw, rows * ROW + 12);
         int ry = cy + 8;
         stepD(ui, "reach", ix, ry, iw, "Stand within (blocks)", cfg.reach, 0.5, 1.5, 4.5, "%.1f", v -> cfg.reach = v);
@@ -38,6 +38,13 @@ public final class SettingsPanel extends GuiPanel {
         ry += ROW;
         stepI(ui, "timeout", ix, ry, iw, "Skip generator after (s)", cfg.waitTimeoutSec, 10, 5, 3600, " s",
                 v -> cfg.waitTimeoutSec = v);
+        ry += ROW;
+        tog(ui, "fly", ix, ry, iw, "Elytra flight (fireworks from inventory)", cfg.autoFly, b -> cfg.autoFly = b);
+        ry += ROW;
+        stepI(ui, "flyd", ix, ry, iw, "Fly when farther than (blocks)", cfg.flyMinDistance, 8, 10, 400, "",
+                v -> cfg.flyMinDistance = v);
+        ry += ROW;
+        tog(ui, "flyz", ix, ry, iw, "Also fly between zones", cfg.flyBetweenZones, b -> cfg.flyBetweenZones = b);
         ry += ROW;
         tog(ui, "dig", ix, ry, iw, "Auto dig ready blocks", cfg.autoDig, b -> cfg.autoDig = b);
         ry += ROW;

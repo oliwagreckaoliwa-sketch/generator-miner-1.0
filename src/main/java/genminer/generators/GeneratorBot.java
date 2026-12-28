@@ -36,7 +36,7 @@ import java.util.Map;
  * Samo niszczenie generatorów robi gracz.
  */
 public final class GeneratorBot {
-    public enum State { OFF, IDLE, WALK_GEN, AT_GEN, WALK_ANVIL, OPEN_MENU, CLICK_REPAIR, CLOSE_MENU, VERIFY, EAT, DIG, WAIT_CMD }
+    public enum State { OFF, IDLE, WALK_GEN, AT_GEN, WALK_ANVIL, OPEN_MENU, CLICK_REPAIR, CLOSE_MENU, VERIFY, EAT, DIG, WAIT_CMD, FLY }
 
     private static State state = State.OFF;
     private static final Navigator nav = new Navigator();
@@ -129,6 +129,7 @@ public final class GeneratorBot {
             case WALK_ANVIL -> "TO ANVIL";
             case EAT -> "EATING";
             case DIG -> "DIGGING";
+            case FLY -> "FLYING";
             case WAIT_CMD -> "REPAIRING";
             default -> "REPAIRING";
         };
@@ -163,6 +164,7 @@ public final class GeneratorBot {
         nav.stop(mc);
         if (state == State.EAT) finishEat(mc);
         if (state == State.DIG) stopDig(mc);
+        if (state == State.FLY) ElytraFlight.stop(mc);
         state = State.OFF;
         if (msg != null) GeneratorModule.say(msg);
     }
@@ -215,6 +217,7 @@ public final class GeneratorBot {
             case CLOSE_MENU -> closeMenu(mc);
             case VERIFY -> verify(mc);
             case DIG -> dig(mc);
+            case FLY -> fly(mc);
             case WAIT_CMD -> waitCmd(mc);
             default -> { }
         }
@@ -250,6 +253,13 @@ public final class GeneratorBot {
         nav.setGoal(key, () -> new GoalReach(key, reach));
     }
 
+    private static void fly(MinecraftClient mc) {
+        switch (ElytraFlight.tick(mc)) {
+            case ACTIVE -> { }
+            case DONE, ABORT -> state = State.IDLE; // dalej idziemy pieszo (jesteśmy blisko celu)
+        }
+    }
+
     private static void walkGen(MinecraftClient mc) {
         if (targetEntry == null || !isReady(mc, targetEntry)) {
             nav.stop(mc);
@@ -260,6 +270,11 @@ public final class GeneratorBot {
         if (inReach(mc, t, 0)) {
             nav.stop(mc);
             enterAtGen();
+            return;
+        }
+        if (ElytraFlight.wanted(mc, t) && ElytraFlight.start(mc, t)) {
+            nav.stop(mc);
+            state = State.FLY;
             return;
         }
         setReachGoal(t);
