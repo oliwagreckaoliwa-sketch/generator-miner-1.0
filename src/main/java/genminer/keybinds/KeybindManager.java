@@ -3,6 +3,7 @@ package genminer.keybinds;
 import genminer.generators.GenActions;
 import genminer.generators.GenData;
 import genminer.generators.GeneratorBot;
+import genminer.generators.GeneratorModule;
 import genminer.gui.MainScreen;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
