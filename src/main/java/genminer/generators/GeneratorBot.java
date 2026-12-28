@@ -53,13 +53,15 @@ public final class GeneratorBot {
     private static long startedAtMs;
     private static int statCycles;
     private static int statRepairs;
+    private static int lostReach;      // ile ticków z rzędu cel jest poza zasięgiem (histereza)
+    private static int arriveMisses;   // ile razy nawigacja "doszła", a cel nie był w zasięgu
 
     // auto eat
     private static State stateBeforeEat = State.IDLE;
     private static int eatTicks;
     private static int eatRounds;
-    private static int eatPrevSlot = -1;
-    private static int eatSwapSlot = -1;
+    private static int eatPrevSlot = -1;   // slot paska, który wybrał gracz przed jedzeniem
+    private static int eatSwapSlot = -1;   // slot ekwipunku, z którego wymieniliśmy jabłko (-1 = brak)
     private static boolean eatStarted;
 
     private GeneratorBot() {}
@@ -129,8 +131,8 @@ public final class GeneratorBot {
     public static void start(MinecraftClient mc) {
         if (mc.player == null || mc.world == null) return;
         String dim = dim(mc);
-        if (GenData.forDim(dim).isEmpty()) {
-            GeneratorModule.say("Brak zaznaczonych generatorów w tym wymiarze. Użyj /gen add lub /gen scan.");
+        if (GenData.forDim(dim).isEmpty() && GenData.zonesFor(dim).isEmpty()) {
+            GeneratorModule.say("Brak zaznaczonych generatorów ani stref w tym wymiarze. Użyj /gen zone auto <promień>, /gen add lub /gen scan.");
             return;
         }
         cooldown.clear();
@@ -141,8 +143,10 @@ public final class GeneratorBot {
         repairSuspended = false;
         repairFailures = 0;
         targetEntry = null;
+        lostReach = 0;
+        arriveMisses = 0;
         state = State.IDLE;
-        GeneratorModule.say("Start. Generatory: " + GenData.forDim(dim).size()
+        GeneratorModule.say("Start. Generatory: " + GenData.forDim(dim).size() + ", strefy: " + GenData.zonesFor(dim).size()
                 + ", kowadło: " + (GenData.hasAnvil(dim) ? "ustawione" : "NIE ustawione (/gen anvil)"));
     }
 
@@ -212,23 +216,26 @@ public final class GeneratorBot {
             startAnvil(mc);
             return;
         }
-        GenData.Entry next = pickGenerator(mc);
+        GenData.Entry next = findInReach(mc);   // blok już w zasięgu (także nad głową) - nie trzeba iść
+        if (next == null) next = pickGenerator(mc);
         if (next == null) {
             nav.release(mc); // czekamy na regenerację
             return;
         }
         targetEntry = next;
-        if (inReach(mc, next.pos())) {
+        if (inReach(mc, next.pos(), 0)) {
             enterAtGen();
             return;
         }
+        arriveMisses = 0;
         setReachGoal(next.pos());
         state = State.WALK_GEN;
     }
 
     private static void setReachGoal(BlockPos pos) {
         BlockPos key = pos.toImmutable();
-        double reach = GenData.get().reach;
+        // cel nawigacji z zapasem 0,6 bloku, żeby "doszedłem" zawsze oznaczało realny zasięg (bez migotania)
+        double reach = Math.max(1.0, GenData.get().reach - 0.6);
         nav.setGoal(key, () -> new GoalReach(key, reach));
     }
 
@@ -239,7 +246,7 @@ public final class GeneratorBot {
             return;
         }
         BlockPos t = targetEntry.pos();
-        if (inReach(mc, t)) {
+        if (inReach(mc, t, 0)) {
             nav.stop(mc);
             enterAtGen();
             return;
@@ -248,7 +255,22 @@ public final class GeneratorBot {
         switch (nav.tick(mc, tickCount)) {
             case ARRIVED -> {
                 nav.stop(mc);
-                enterAtGen();
+                if (inReach(mc, t, 0.5)) {
+                    enterAtGen();
+                    return;
+                }
+                GenData.Entry alt = findInReach(mc);
+                if (alt != null) {
+                    targetEntry = alt;
+                    enterAtGen();
+                    return;
+                }
+                if (++arriveMisses >= 3) { // nawigacja twierdzi, że doszła, ale blok nie jest w zasięgu/widoczny
+                    coolDown(t, 20_000);
+                    GeneratorModule.say("Nie mogę stanąć w zasięgu bloku " + fmt(t) + " - pomijam na 20 s.");
+                    arriveMisses = 0;
+                    state = State.IDLE;
+                }
             }
             case FAILED -> {
                 nav.stop(mc);
@@ -263,6 +285,8 @@ public final class GeneratorBot {
     private static void enterAtGen() {
         state = State.AT_GEN;
         ticksAtGen = 0;
+        lostReach = 0;
+        arriveMisses = 0;
     }
 
     private static void atGen(MinecraftClient mc) {
@@ -272,11 +296,22 @@ public final class GeneratorBot {
             return;
         }
         BlockPos t = targetEntry.pos();
-        if (!inReach(mc, t)) {
-            setReachGoal(t);
-            state = State.WALK_GEN;
+        // histereza: zostajemy, dopóki cel jest w zasięgu +1 blok; wyjście dopiero po ~0,6 s bez zasięgu
+        if (!inReach(mc, t, 1.0)) {
+            GenData.Entry alt = findInReach(mc);
+            if (alt != null) {
+                targetEntry = alt; // inny blok jest w zasięgu - czekamy przy nim zamiast iść
+                lostReach = 0;
+                return;
+            }
+            if (++lostReach > 12) {
+                setReachGoal(t);
+                arriveMisses = 0;
+                state = State.WALK_GEN;
+            }
             return;
         }
+        lostReach = 0;
         if (GenData.get().faceGenerator) lookAt(mc.player, Vec3d.ofCenter(t));
         if (++ticksAtGen > GenData.get().waitTimeoutSec * 20) {
             coolDown(t, 30_000);
@@ -393,7 +428,7 @@ public final class GeneratorBot {
     private static void startAnvil(MinecraftClient mc) {
         forceRepair = false;
         BlockPos a = GenData.anvilPos();
-        if (inReach(mc, a)) {
+        if (inReach(mc, a, 0)) {
             beginMenu();
             return;
         }
@@ -409,7 +444,7 @@ public final class GeneratorBot {
 
     private static void walkAnvil(MinecraftClient mc) {
         BlockPos a = GenData.anvilPos();
-        if (inReach(mc, a)) {
+        if (inReach(mc, a, 0)) {
             nav.stop(mc);
             beginMenu();
             return;
@@ -548,33 +583,73 @@ public final class GeneratorBot {
 
     // ------------------------------------------------------------------ pomocnicze
 
+    private static boolean onCooldown(BlockPos p, long now) {
+        Long cd = cooldown.get(p.asLong());
+        return cd != null && cd > now;
+    }
+
+    /** Najbliższy (od oczu) gotowy blok - zaznaczony pojedynczo albo ze strefy. */
     private static GenData.Entry pickGenerator(MinecraftClient mc) {
         long now = System.currentTimeMillis();
-        Vec3d me = new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        Vec3d me = mc.player.getEyePos();
         double best = Double.MAX_VALUE;
         GenData.Entry bestE = null;
-        for (GenData.Entry e : GenData.forDim(dim(mc))) {
-            if (!isReady(mc, e)) continue;
-            Long cd = cooldown.get(e.pos().asLong());
-            if (cd != null && cd > now) continue;
+        String dim = dim(mc);
+        for (GenData.Entry e : GenData.forDim(dim)) {
+            if (!isReady(mc, e) || onCooldown(e.pos(), now)) continue;
             double d = Vec3d.ofCenter(e.pos()).squaredDistanceTo(me);
             if (d < best) {
                 best = d;
                 bestE = e;
             }
         }
-        // bloki ze stref (tymczasowe wpisy - gotowe, dopóki ten sam blok stoi na miejscu)
-        String dim = dim(mc);
+        // listy stref są posortowane rosnąco po odległości - bierzemy pierwszy dostępny
         for (GenData.Zone z : GenData.zonesFor(dim)) {
             for (BlockPos pos : Zones.ready(z)) {
-                Long cd = cooldown.get(pos.asLong());
-                if (cd != null && cd > now) continue;
+                if (onCooldown(pos, now)) continue;
                 double d = Vec3d.ofCenter(pos).squaredDistanceTo(me);
-                if (d >= best) continue;
+                if (d >= best) break;
                 Block b = mc.world.getBlockState(pos).getBlock();
                 if (b == Blocks.AIR) continue;
                 best = d;
                 bestE = GenData.synthetic(dim, pos, b);
+                break;
+            }
+        }
+        return bestE;
+    }
+
+    /**
+     * Najbliższy gotowy blok, który JUŻ jest w zasięgu i widoczny (także nad głową / wyżej).
+     * Dzięki temu bot nie chodzi, gdy gracz ma blok w zasięgu ręki.
+     */
+    private static GenData.Entry findInReach(MinecraftClient mc) {
+        long now = System.currentTimeMillis();
+        Vec3d eye = mc.player.getEyePos();
+        double reach = GenData.get().reach;
+        double r2 = reach * reach;
+        double best = Double.MAX_VALUE;
+        GenData.Entry bestE = null;
+        String dim = dim(mc);
+        for (GenData.Entry e : GenData.forDim(dim)) {
+            if (!isReady(mc, e) || onCooldown(e.pos(), now)) continue;
+            double d = Vec3d.ofCenter(e.pos()).squaredDistanceTo(eye);
+            if (d > r2 || d >= best || !canSee(mc.world, mc.player, eye, e.pos())) continue;
+            best = d;
+            bestE = e;
+        }
+        for (GenData.Zone z : GenData.zonesFor(dim)) {
+            int checked = 0;
+            for (BlockPos pos : Zones.ready(z)) {
+                double d = Vec3d.ofCenter(pos).squaredDistanceTo(eye);
+                if (d > r2 || d >= best) break;       // lista rosnąca - dalsze są jeszcze dalej
+                if (onCooldown(pos, now)) continue;
+                if (++checked > 24) break;
+                Block b = mc.world.getBlockState(pos).getBlock();
+                if (b == Blocks.AIR || !canSee(mc.world, mc.player, eye, pos)) continue;
+                best = d;
+                bestE = GenData.synthetic(dim, pos, b);
+                break;
             }
         }
         return bestE;
@@ -589,8 +664,8 @@ public final class GeneratorBot {
         cooldown.put(p.asLong(), System.currentTimeMillis() + ms);
     }
 
-    private static boolean inReach(MinecraftClient mc, BlockPos target) {
-        double reach = GenData.get().reach;
+    private static boolean inReach(MinecraftClient mc, BlockPos target, double extra) {
+        double reach = GenData.get().reach + extra;
         Vec3d eye = mc.player.getEyePos();
         return eye.squaredDistanceTo(Vec3d.ofCenter(target)) <= reach * reach
                 && canSee(mc.world, mc.player, eye, target);
