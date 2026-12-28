@@ -21,7 +21,7 @@ public final class HudRenderer {
     public static void register() {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("genminer", "hud"), (ctx, tickCounter) -> {
             Minecraft c = Minecraft.getInstance();
-            if (c.player == null || c.level == null || c.options.hideGui) return;
+            if (c.player == null || c.level == null) return;
             if (c.gui.screen() instanceof MainScreen) return; // menu rysuje własne powiadomienia
             GenData.Store cfg = GenData.get();
             Font tr = c.font;

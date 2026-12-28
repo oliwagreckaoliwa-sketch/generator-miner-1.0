@@ -45,7 +45,7 @@ public final class GeneratorModule {
     public static void say(String msg) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
-            mc.player.displayClientMessage(Component.literal("\u00a76[Gen] \u00a7f" + msg), false);
+            mc.player.sendSystemMessage(Component.literal("\u00a76[Gen] \u00a7f" + msg));
         }
         notifications.info(msg);
     }

@@ -138,7 +138,7 @@ public final class Ui {
     }
 
     public void item(ItemStack st, int x, int y) {
-        ctx.renderItem(st, x, y);
+        ctx.item(st, x, y);
     }
 
     private static boolean inside(double px, double py, int x, int y, int w, int h) {
