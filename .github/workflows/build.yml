@@ -40,7 +40,9 @@ jobs:
         run: |
           set -o pipefail
           gradle build --no-daemon --stacktrace 2>&1 | tee build.log || {
-            echo "::error title=errors::$(grep -E -A2 'error:' build.log | grep -v '^--' | grep -v '^\s*at ' | head -700 | sed ':a;N;$!ba;s/\n/%0A/g')"
+            grep -E -A2 'error:' build.log | grep -v '^--' | grep -v '^\s*at ' | head -900 > errs.txt
+            split -l 24 errs.txt errchunk_
+            for f in errchunk_*; do echo "::error title=errors::$(sed ':a;N;$!ba;s/\n/%0A/g' $f)"; done
             echo "::error title=build log::$(grep -v '^\s*at ' build.log | tail -70 | sed ':a;N;$!ba;s/\n/%0A/g')"
             exit 1
           }

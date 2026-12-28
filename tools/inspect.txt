@@ -1,8 +1,16 @@
-grep GuiGraphics
-grep /ClickType|ContainerInput
-grep client/command/v2/
-grep client/rendering/v1/(Hud|world)
-grep rendering/v1/.*(HudElement|WorldRender)
-grep client/keymapping|KeyBindingHelper
-javap net.minecraft.client.Minecraft
-# 1798490257
+javap -public net.minecraft.client.gui.GuiGraphicsExtractor
+javap -public net.minecraft.client.gui.screens.Screen
+javap -public net.minecraft.client.KeyMapping
+javap -public net.minecraft.client.KeyMapping$Category
+javap -public net.minecraft.world.inventory.ContainerInput
+javap -public net.minecraft.client.multiplayer.MultiPlayerGameMode
+javap -public net.minecraft.client.gui.Gui
+javap -public net.fabricmc.fabric.api.client.command.v2.ClientCommands
+javap -public net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
+javap -public net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
+javap -public net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
+javap -public net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents
+javap -public net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext
+grep ^net/minecraft/client/input/
+grep ^net/minecraft/client/renderer/(ShapeRenderer|rendertype/RenderTypes|RenderType)
+grep ^net/minecraft/client/renderer/(MultiBufferSource|SubmitNodeCollector|state/)

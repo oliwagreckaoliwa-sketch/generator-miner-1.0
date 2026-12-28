@@ -23,8 +23,11 @@ jobs:
         shell: bash
         run: |
           gradle compileJava --no-daemon > /dev/null 2>&1 || true
-          find ~/.gradle -name '*.jar' -size +4M 2>/dev/null | grep -Ei 'minecraft|fabric-api|fabric-.*-v|client' > jars.txt || true
-          find ~/.gradle -name 'fabric-*.jar' 2>/dev/null >> jars.txt || true
+          find ~/.gradle/caches/fabric-loom/minecraftMaven -name 'minecraft-merged-deobf-26.2.jar' > jars.txt
+          # najnowsza wersja każdego modułu fabric-*
+          find ~/.gradle/caches/modules-2 -path '*net.fabricmc.fabric-api*' -name 'fabric-*.jar' ! -name 'fabric-api-0*' 2>/dev/null \
+            | awk -F/ '{n=$NF; sub(/-[0-9][^-]*\.jar$/,"",n); print n"\t"$0}' | sort -V | awk -F'\t' '{m[$1]=$2} END{for(k in m) print m[k]}' >> jars.txt
+          find ~/.gradle/caches/modules-2 -name 'fabric-loader-0.20.1.jar' >> jars.txt
           sort -u jars.txt -o jars.txt
       - name: Run queries
         shell: bash
@@ -32,7 +35,7 @@ jobs:
           set +e
           CP=$(paste -sd: jars.txt)
           : > out.txt
-          echo "== jars" >> out.txt; cat jars.txt >> out.txt
+          echo "== jars: $(wc -l < jars.txt)" >> out.txt
           while IFS= read -r line; do
             [ -z "$line" ] && continue
             case "$line" in
