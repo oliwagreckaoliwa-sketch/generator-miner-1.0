@@ -9,5 +9,7 @@
   "key.genminer.toggle_hud": "Show / hide HUD",
   "key.genminer.zone_corner1": "Zone: corner 1 (press again = cancel)",
   "key.genminer.zone_corner2": "Zone: corner 2 (creates the zone)",
-  "key.genminer.zone_auto": "Zone: auto zone around targeted block (radius 8)"
+  "key.genminer.zone_auto": "Zone: auto zone around targeted block (radius 8)",
+  "key.genminer.toggle_eat": "Toggle auto eat",
+  "key.genminer.toggle_dig": "Toggle auto dig"
 }

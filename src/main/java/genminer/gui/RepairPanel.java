@@ -45,10 +45,39 @@ public final class RepairPanel extends GuiPanel {
             c.setScreen(null);
         });
         ui.button("r-test", ix + half + 8, cy + 34, half, 16, "REPAIR NOW", Ui.Style.GHOST,
-                GeneratorBot.isRunning() && anvil, () -> {
+                GeneratorBot.isRunning() && (anvil || !cfg.repairCommand.isBlank()), () -> {
                     if (GeneratorBot.requestRepair(c)) c.setScreen(null);
                 });
         cy += 64;
+
+        // --- komenda naprawy ---
+        section(ui, "Repair command (instead of anvil)", x + 2, cy);
+        cy += 14;
+        ui.card(x, cy, cw, 62);
+        int cry = cy + 8;
+        ui.text("Current: " + (cfg.repairCommand.isBlank() ? "none (anvil is used)" : ui.fit(cfg.repairCommand, iw - 50)),
+                ix, cry, cfg.repairCommand.isBlank() ? Draw.MUTED : Draw.ON);
+        cry += 14;
+        int cbtnW = 44;
+        ui.textField("rcmd", ix, cry, iw - cbtnW * 2 - 12, "/repair");
+        Runnable applyCmd = () -> {
+            String t = ui.fieldText("rcmd").trim();
+            if (!t.isEmpty()) {
+                cfg.repairCommand = t;
+                ui.clearField("rcmd");
+                dirty();
+                GeneratorModule.notifications.success("Repair command set: " + t);
+            }
+        };
+        ui.button("rcmd-set", ix + iw - cbtnW * 2 - 6, cry, cbtnW, 16, "SET", Ui.Style.PRIMARY, true, applyCmd);
+        ui.button("rcmd-clr", ix + iw - cbtnW, cry, cbtnW, 16, "CLEAR", Ui.Style.GHOST, !cfg.repairCommand.isBlank(), () -> {
+            cfg.repairCommand = "";
+            dirty();
+        });
+        if (ui.enterPressed("rcmd")) applyCmd.run();
+        cry += 22;
+        ui.text("Sent as a chat command; if it opens a menu, the keyword/slot below is clicked.", ix, cry, Draw.MUTED);
+        cy += 70;
 
         // --- progi ---
         section(ui, "When to repair", x + 2, cy);

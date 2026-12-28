@@ -122,6 +122,9 @@ public final class GenData {
         public boolean sprint = true;
         public boolean faceGenerator = false; // czy obracać kamerę w stronę generatora
         public boolean repairEnabled = true;
+        public String repairCommand = "";     // komenda serwera naprawiająca (np. /repair); pusta = kowadło
+        public boolean autoDig = false;       // bot sam kopie gotowe bloki
+        public int digBatch = 3;              // ile bloków kopie w jednej partii
         public boolean autoEat = true;         // zjedz złote jabłko gdy głód spadnie do progu
         public int eatBelow = 2;               // próg głodu (punkty jedzenia, 20 = pełny)
 
@@ -148,6 +151,8 @@ public final class GenData {
             menuDelayTicks = (int) clamp(menuDelayTicks, 0, 100);
             waitTimeoutSec = (int) clamp(waitTimeoutSec, 5, 3600);
             eatBelow = (int) clamp(eatBelow, 1, 19);
+            digBatch = (int) clamp(digBatch, 1, 9);
+            if (repairCommand == null) repairCommand = "";
             accentIndex = (int) clamp(accentIndex, 0, 1);
             notificationSeconds = clamp(notificationSeconds, 1.0, 8.0);
             highlightRange = (int) clamp(highlightRange, 8, 128);

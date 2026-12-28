@@ -37,13 +37,25 @@ public final class DashboardPanel extends GuiPanel {
                     }
                 });
         ui.button("repairnow", x + bigW + 8, cy, cw - bigW - 8, 30, "REPAIR NOW", Ui.Style.GHOST,
-                active && anvil, () -> {
+                active && (anvil || !cfg.repairCommand.isBlank()), () -> {
                     if (GeneratorBot.requestRepair(c)) {
                         GeneratorModule.notifications.info("Repair requested");
                         c.setScreen(null);
                     }
                 });
         cy += 40;
+        int tw = (cw - 8) / 2;
+        ui.button("dash-eat", x, cy, tw, 18, "AUTO EAT: " + (cfg.autoEat ? "ON" : "OFF"),
+                cfg.autoEat ? Ui.Style.SUCCESS : Ui.Style.GHOST, true, () -> {
+                    cfg.autoEat = !cfg.autoEat;
+                    GenData.markDirty();
+                });
+        ui.button("dash-dig", x + tw + 8, cy, tw, 18, "AUTO DIG: " + (cfg.autoDig ? "ON" : "OFF"),
+                cfg.autoDig ? Ui.Style.SUCCESS : Ui.Style.GHOST, true, () -> {
+                    cfg.autoDig = !cfg.autoDig;
+                    GenData.markDirty();
+                });
+        cy += 26;
 
         int ready = GeneratorBot.readyCount(c);
         int zoneCount = c.world == null ? 0 : GenData.zonesFor(dim).size();

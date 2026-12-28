@@ -56,6 +56,18 @@ public final class GenCommands {
                 .then(literal("anvil").executes(c -> anvil()))
                 .then(literal("list").executes(c -> list()))
                 .then(literal("status").executes(c -> list()))
+                .then(literal("eat")
+                        .executes(c -> toggleFlag("Auto eat", () -> GenData.get().autoEat = !GenData.get().autoEat, () -> GenData.get().autoEat))
+                        .then(argument("v", com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c -> {
+                            GenData.get().autoEat = com.mojang.brigadier.arguments.BoolArgumentType.getBool(c, "v");
+                            return done("auto eat = " + GenData.get().autoEat);
+                        })))
+                .then(literal("dig")
+                        .executes(c -> toggleFlag("Auto dig", () -> GenData.get().autoDig = !GenData.get().autoDig, () -> GenData.get().autoDig))
+                        .then(argument("v", com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c -> {
+                            GenData.get().autoDig = com.mojang.brigadier.arguments.BoolArgumentType.getBool(c, "v");
+                            return done("auto dig = " + GenData.get().autoDig);
+                        })))
                 .then(literal("set")
                         .then(dbl("reach", 1.5, 4.5, v -> GenData.get().reach = v))
                         .then(dbl("threshold", 0.01, 0.9, v -> GenData.get().repairThreshold = v))
@@ -66,6 +78,16 @@ public final class GenCommands {
                         .then(bool("sprint", v -> GenData.get().sprint = v))
                         .then(bool("face", v -> GenData.get().faceGenerator = v))
                         .then(bool("repair", v -> GenData.get().repairEnabled = v))
+                        .then(num("digbatch", 1, 9, v -> GenData.get().digBatch = v))
+                        .then(literal("repaircmd")
+                                .then(literal("clear").executes(c -> {
+                                    GenData.get().repairCommand = "";
+                                    return done("repaircmd (wyczyszczona - naprawa przy kowadle)");
+                                }))
+                                .then(argument("v", StringArgumentType.greedyString()).executes(c -> {
+                                    GenData.get().repairCommand = StringArgumentType.getString(c, "v").trim();
+                                    return done("repaircmd = " + GenData.get().repairCommand);
+                                })))
                         .then(literal("keyword").then(argument("v", StringArgumentType.greedyString())
                                 .executes(c -> {
                                     GenData.get().repairKeyword = StringArgumentType.getString(c, "v");
@@ -74,6 +96,11 @@ public final class GenCommands {
     }
 
     // ------------------------------------------------------------------ pomocnicze
+
+    private static int toggleFlag(String label, Runnable flip, java.util.function.BooleanSupplier now) {
+        flip.run();
+        return done(label + (now.getAsBoolean() ? " ON" : " OFF"));
+    }
 
     private static int done(String name) {
         GenData.get().sanitize();

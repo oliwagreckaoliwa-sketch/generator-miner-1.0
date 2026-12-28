@@ -24,6 +24,8 @@ public final class KeybindManager {
     public static KeyBinding zoneCorner1;
     public static KeyBinding zoneCorner2;
     public static KeyBinding zoneAuto;
+    public static KeyBinding toggleEat;
+    public static KeyBinding toggleDig;
 
     private KeybindManager() {}
 
@@ -41,6 +43,8 @@ public final class KeybindManager {
         zoneCorner1 = reg("key.genminer.zone_corner1", GLFW.GLFW_KEY_UNKNOWN);
         zoneCorner2 = reg("key.genminer.zone_corner2", GLFW.GLFW_KEY_UNKNOWN);
         zoneAuto = reg("key.genminer.zone_auto", GLFW.GLFW_KEY_UNKNOWN);
+        toggleEat = reg("key.genminer.toggle_eat", GLFW.GLFW_KEY_UNKNOWN);
+        toggleDig = reg("key.genminer.toggle_dig", GLFW.GLFW_KEY_UNKNOWN);
     }
 
     public static void tick(MinecraftClient c) {
@@ -54,6 +58,18 @@ public final class KeybindManager {
         while (zoneCorner1.wasPressed()) { if (free) GenActions.setCorner(1); }
         while (zoneCorner2.wasPressed()) { if (free) GenActions.setCorner(2); }
         while (zoneAuto.wasPressed()) { if (free) GenActions.autoZone(8); }
+        while (toggleEat.wasPressed()) {
+            GenData.Store st = GenData.get();
+            st.autoEat = !st.autoEat;
+            GenData.markDirty();
+            GeneratorModule.say("Auto eat " + (st.autoEat ? "ON" : "OFF"));
+        }
+        while (toggleDig.wasPressed()) {
+            GenData.Store st = GenData.get();
+            st.autoDig = !st.autoDig;
+            GenData.markDirty();
+            GeneratorModule.say("Auto dig " + (st.autoDig ? "ON" : "OFF"));
+        }
         while (toggleHud.wasPressed()) {
             GenData.Store cfg = GenData.get();
             cfg.hudVisible = !cfg.hudVisible;
