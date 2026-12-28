@@ -24,6 +24,17 @@ jobs:
         with:
           gradle-version: 9.5.1
 
+      - name: Probe versions
+        shell: bash
+        run: |
+          M=https://maven.fabricmc.net
+          {
+            echo "LOOM:"; curl -s $M/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/maven-metadata.xml | grep -o "<version>[^<]*" | sed 's/<version>//' | tail -8
+            echo "FABRICAPI 26.2:"; curl -s $M/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -o "<version>[^<]*" | sed 's/<version>//' | grep "26\.2" | tail -4
+            echo "LOADER:"; curl -s $M/net/fabricmc/fabric-loader/maven-metadata.xml | grep -o "<version>[^<]*" | sed 's/<version>//' | tail -3
+          } > probe.txt 2>&1
+          echo "::notice title=probe::$(sed ':a;N;$!ba;s/\n/%0A/g' probe.txt)"
+
       - name: Build
         shell: bash
         run: |
