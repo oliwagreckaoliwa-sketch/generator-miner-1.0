@@ -61,6 +61,16 @@ public final class GenCommands {
                             GenData.get().autoEat = com.mojang.brigadier.arguments.BoolArgumentType.getBool(c, "v");
                             return done("auto eat = " + GenData.get().autoEat);
                         })))
+                .then(literal("rejoin")
+                        .executes(c -> toggleFlag("Auto rejoin", () -> GenData.get().autoRejoin = !GenData.get().autoRejoin, () -> GenData.get().autoRejoin))
+                        .then(literal("now").executes(c -> {
+                            AutoRejoin.begin(net.minecraft.client.Minecraft.getInstance(), true);
+                            return 1;
+                        }))
+                        .then(argument("v", com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c -> {
+                            GenData.get().autoRejoin = com.mojang.brigadier.arguments.BoolArgumentType.getBool(c, "v");
+                            return done("auto rejoin = " + GenData.get().autoRejoin);
+                        })))
                 .then(literal("fly")
                         .executes(c -> toggleFlag("Elytra flight", () -> GenData.get().autoFly = !GenData.get().autoFly, () -> GenData.get().autoFly))
                         .then(argument("v", com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c -> {
@@ -85,6 +95,15 @@ public final class GenCommands {
                         .then(bool("repair", v -> GenData.get().repairEnabled = v))
                         .then(num("digbatch", 1, 9, v -> GenData.get().digBatch = v))
                         .then(num("flydist", 10, 400, v -> GenData.get().flyMinDistance = v))
+                        .then(num("rejoinwait", 1, 60, v -> GenData.get().rejoinWaitSec = v))
+                        .then(literal("rejoinmenu").then(argument("v", StringArgumentType.greedyString()).executes(c -> {
+                            GenData.get().rejoinMenu = StringArgumentType.getString(c, "v").trim();
+                            return done("rejoinmenu = " + GenData.get().rejoinMenu);
+                        })))
+                        .then(literal("rejoincmd").then(argument("v", StringArgumentType.greedyString()).executes(c -> {
+                            GenData.get().rejoinCommand = StringArgumentType.getString(c, "v").trim();
+                            return done("rejoincmd = " + GenData.get().rejoinCommand);
+                        })))
                         .then(bool("flyzones", v -> GenData.get().flyBetweenZones = v))
                         .then(literal("repaircmd")
                                 .then(literal("clear").executes(c -> {

@@ -121,7 +121,7 @@ public final class GeneratorBot {
 
     public static String statusText() {
         return switch (state) {
-            case OFF -> "OFF";
+            case OFF -> AutoRejoin.active() ? AutoRejoin.statusText() : "OFF";
             case IDLE -> "SEARCHING";
             case WALK_GEN -> "WALKING";
             case AT_GEN -> "WAITING FOR YOU";
