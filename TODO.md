@@ -1,5 +1,8 @@
 # TODO
 
+- [ ] Test w grze: auto rejoin (czy kompas jest wykrywany, czy slot boxpvp-practice się znajduje, czy /warp bezpieczna działa)
+- [ ] Opcjonalnie: reconnect po pełnym rozłączeniu (ekran tytułowy), wykrywanie kicka po wiadomości czatu
+
 - [ ] Test w grze: lot elytrą (start, kurs, fajerwerki, lądowanie, przywrócenie slotu, obrażenia przy lądowaniu)
 - [ ] Opcjonalnie: automatyczne zakładanie elytry, omijanie wysokiego terenu lepsze niż prosty raycast
 

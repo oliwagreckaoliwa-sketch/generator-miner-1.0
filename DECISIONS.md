@@ -19,3 +19,4 @@
 - 2026-12-28: Auto dig = partia do N (domyślnie 3) najbliższych widocznych bloków w zasięgu, kopanych po kolei zwykłym kopaniem (updateBlockBreakingProgress); domyślnie wyłączony.
 - 2026-12-28: Lot elytrą tylko do celów dalszych niż próg lub w innej strefie; domyślnie wyłączony. Nie zakładamy elytry z ekwipunku automatycznie (ryzyko podmiany napierśnika) - wymagamy założonej.
 - 2026-12-28: Podczas lotu auto eat jest wstrzymane (stan FLY nie jest w grupie przerywanej jedzeniem).
+- 2026-12-29: Auto rejoin wykrywa lobby po kompasie w ręce przy działającym bocie (40 ticków). Brak wykrywania po treści czatu/świecie - proste i niezależne od serwera. Pełny reconnect z ekranu tytułowego nie jest zaimplementowany.
