@@ -123,6 +123,10 @@ public final class GenData {
         public boolean faceGenerator = false; // czy obracać kamerę w stronę generatora
         public boolean repairEnabled = true;
         public String repairCommand = "";     // komenda serwera naprawiająca (np. /repair); pusta = kowadło
+        public boolean autoRejoin = false;     // po wyrzuceniu do lobby: kompas -> menu -> warp -> wznów
+        public String rejoinMenu = "boxpvp-practice"; // tekst slotu w menu kompasu
+        public String rejoinCommand = "warp bezpieczna"; // komenda po wejściu (bez /)
+        public int rejoinWaitSec = 5;          // ile sekund czekać po komendzie przed wznowieniem
         public boolean autoFly = false;       // lot elytrą z fajerwerkami do odległych generatorów
         public int flyMinDistance = 48;       // lataj gdy cel dalej niż tyle bloków
         public boolean flyBetweenZones = true; // lataj też między strefami (cel w innej strefie niż stoisz)
@@ -156,6 +160,9 @@ public final class GenData {
             eatBelow = (int) clamp(eatBelow, 1, 19);
             digBatch = (int) clamp(digBatch, 1, 9);
             flyMinDistance = (int) clamp(flyMinDistance, 10, 400);
+            rejoinWaitSec = (int) clamp(rejoinWaitSec, 1, 60);
+            if (rejoinMenu == null) rejoinMenu = "boxpvp-practice";
+            if (rejoinCommand == null) rejoinCommand = "warp bezpieczna";
             if (repairCommand == null) repairCommand = "";
             accentIndex = (int) clamp(accentIndex, 0, 1);
             notificationSeconds = clamp(notificationSeconds, 1.0, 8.0);

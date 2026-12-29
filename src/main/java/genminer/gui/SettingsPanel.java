@@ -27,7 +27,7 @@ public final class SettingsPanel extends GuiPanel {
 
         section(ui, "Movement", x + 2, cy);
         cy += 14;
-        int rows = 11;
+        int rows = 13;
         ui.card(x, cy, cw, rows * ROW + 12);
         int ry = cy + 8;
         stepD(ui, "reach", ix, ry, iw, "Stand within (blocks)", cfg.reach, 0.5, 1.5, 4.5, "%.1f", v -> cfg.reach = v);
@@ -38,6 +38,10 @@ public final class SettingsPanel extends GuiPanel {
         ry += ROW;
         stepI(ui, "timeout", ix, ry, iw, "Skip generator after (s)", cfg.waitTimeoutSec, 10, 5, 3600, " s",
                 v -> cfg.waitTimeoutSec = v);
+        ry += ROW;
+        tog(ui, "rej", ix, ry, iw, "Auto rejoin after kick to lobby", cfg.autoRejoin, b -> cfg.autoRejoin = b);
+        ry += ROW;
+        stepI(ui, "rejw", ix, ry, iw, "Rejoin: wait after warp (s)", cfg.rejoinWaitSec, 1, 1, 60, "", v -> cfg.rejoinWaitSec = v);
         ry += ROW;
         tog(ui, "fly", ix, ry, iw, "Elytra flight (fireworks from inventory)", cfg.autoFly, b -> cfg.autoFly = b);
         ry += ROW;
