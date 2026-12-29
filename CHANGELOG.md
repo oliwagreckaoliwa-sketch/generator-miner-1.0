@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-29 (auto rejoin)
+- Nowe: auto rejoin po wyrzuceniu z trybu (`AutoRejoin`). Gdy bot działa, a w ręce jest kompas (lobby) przez ~2 s: bot zatrzymuje się, klika kompas prawym, w menu wybiera slot z tekstem `boxpvp-practice`, po wejściu wpisuje `/warp bezpieczna`, czeka 5 s i wznawia bota.
+- Domyślnie wyłączone. Włączanie: Settings albo `/gen rejoin [true|false]`; test ręczny: `/gen rejoin now`.
+- Ustawienia: `/gen set rejoinmenu <tekst>`, `/gen set rejoincmd <komenda>`, `/gen set rejoinwait <1-60>`. Dopasowanie slotu ignoruje wielkość liter i znaki specjalne (nazwa + lore).
+- Do 3 prób; po nieudanych próbach zatrzymuje się z komunikatem (a gdy nie znajdzie slotu, wypisuje sloty menu na czacie).
+- Nie obsługuje pełnego rozłączenia do ekranu tytułowego (tylko wyrzucenie do lobby).
+
 ## 2026-12-28 (lot elytrą)
 - Nowe: lot elytrą z fajerwerkami z ekwipunku do odległych celów (`ElytraFlight`). Włączany w Settings, na Dashboardzie (FLY) albo `/gen fly [true|false]`; domyślnie wyłączony.
 - Kiedy lata: cel dalej niż próg (`flyMinDistance`, domyślnie 48, `/gen set flydist <n>`) albo cel w innej strefie niż ta, w której stoisz (`flyBetweenZones`, `/gen set flyzones <true|false>`).
